@@ -1,0 +1,5 @@
+# Bad on purpose: a mapping with no kind cannot be checked, and skipping it would pass it silently
+---
+apiVersion: apps/v1
+metadata:
+  name: demo

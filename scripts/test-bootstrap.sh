@@ -30,6 +30,11 @@ broken_copy unpinned argocd/kustomization.yaml 's/?ref=[^ ]*/?ref=stable/'
 expect_exit "an unpinned Argo CD base is caught" 1 bash scripts/check-bootstrap.sh "$WORK/unpinned"
 broken_copy untrimmed argocd/kustomization.yaml 's/argocd-dex-server/argocd-dex-other/g'
 expect_exit "a missing dex deletion is caught" 1 bash scripts/check-bootstrap.sh "$WORK/untrimmed"
+# Only dex is really deleted; the other two names still appear in patches, but not as a Deployment delete (step 5a).
+broken_copy dex-only argocd/kustomization.yaml '0,/\$patch: delete/! s/\$patch: delete/$patch: merge/'
+expect_exit "deleting only dex while naming the other two is caught" 1 bash scripts/check-bootstrap.sh "$WORK/dex-only"
+broken_copy wrong-kind argocd/kustomization.yaml '/argocd-dex-server/,$ s/kind: Deployment/kind: Service/'
+expect_exit "a victim patch that is not kind Deployment is caught" 1 bash scripts/check-bootstrap.sh "$WORK/wrong-kind"
 expect_exit "a missing folder exits 2" 2 bash scripts/check-bootstrap.sh "$WORK/nowhere"
 
 if [ "$failures" -eq 0 ]; then echo "PASS test-bootstrap"; else echo "FAIL test-bootstrap: $failures failure(s)"; exit 1; fi

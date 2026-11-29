@@ -339,9 +339,16 @@ def check_list_item(path, item):
     return check_document(path, item)
 
 
-def check_document(path, doc):
-    if not isinstance(doc, dict) or "kind" not in doc:
+def check_top_level(path, doc):
+    # Only a genuinely empty document (None: a leading "---" or a comment-only part) is skipped.
+    if doc is None:
         return []
+    if not isinstance(doc, dict) or "kind" not in doc:
+        return ["%s: -/-: rule=malformed-item: a document must be a mapping with a kind" % path]
+    return check_document(path, doc)
+
+
+def check_document(path, doc):
     name = (doc.get("metadata") or {}).get("name", "?")
     if doc["kind"] == "List":  # a List is only a wrapper: check every item in it
         return [line for item in doc.get("items") or [] for line in check_list_item(path, item)]
@@ -363,7 +370,7 @@ def check_file(path):
         docs = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
     except yaml.YAMLError as error:
         return ["%s: -/-: rule=yaml-parse: %s" % (path, str(error).splitlines()[0])]
-    return [line for doc in docs for line in check_document(path, doc)]
+    return [line for doc in docs for line in check_top_level(path, doc)]
 
 
 def yaml_files(argument):

@@ -1,0 +1,66 @@
+parent SHA ebbfc98 (main); branch fix/step-05a-review-gaps
+executed on work laptop (WSL, 2026-11-29)
+RED: new fixtures added before the fix
+PASS: app-destination--argocd-child rejected
+PASS: app-destination--cluster-name rejected
+PASS: app-destination--other-cluster rejected
+PASS: app-destination rejected
+PASS: app-finalizer rejected
+PASS: app-project rejected
+PASS: app-prune rejected
+PASS: app-self-heal rejected
+PASS: app-source-repo rejected
+PASS: app-sync-wave rejected
+PASS: emptydir-size-limit rejected
+PASS: host-network--cronjob rejected
+PASS: host-network--list rejected
+PASS: host-network--pod rejected
+PASS: host-network--replicaset rejected
+PASS: host-network rejected
+PASS: host-path rejected
+PASS: image-digest rejected
+PASS: log-shipper-readonly rejected
+PASS: malformed-item--no-kind rejected
+FAIL: malformed-item--top-no-kind gave exit 0 or did not name rule=malformed-item (or crashed)
+FAIL: malformed-item--top-string gave exit 0 or did not name rule=malformed-item (or crashed)
+PASS: malformed-item rejected
+PASS: name-label rejected
+PASS: privileged rejected
+PASS: probes rejected
+PASS: project-cluster-whitelist rejected
+PASS: project-namespace-whitelist--empty rejected
+PASS: project-namespace-whitelist rejected
+PASS: project-secret--cluster rejected
+PASS: project-secret--namespace rejected
+PASS: project-source-repos rejected
+PASS: recreate-with-pvc rejected
+PASS: resources-cpu-request rejected
+PASS: resources rejected
+PASS: security-context--container-root rejected
+PASS: security-context--container-seccomp rejected
+PASS: security-context rejected
+PASS: service-account-token--empty-spec rejected
+PASS: service-account-token rejected
+PASS: service-type rejected
+PASS: unknown-kind--rollout rejected
+PASS: unknown-kind rejected
+PASS: unsupported-kind--applicationset rejected
+PASS: unsupported-kind rejected
+PASS: good-argo.yaml accepted
+PASS: good-empty-document.yaml accepted
+PASS: good-null-security-key.yaml accepted
+PASS: good.yaml accepted
+PASS: a folder with no manifests exits 2
+FAIL test-policy: 2 failure(s)
+test-policy exit 1
+PASS: the real bootstrap folder passes (exit 0)
+PASS: a wrong namespace name is caught (exit 1)
+PASS: a weak Pod Security label is caught (exit 1)
+PASS: a root app in the wrong project is caught (exit 1)
+PASS: an unpinned Argo CD base is caught (exit 1)
+PASS: a missing dex deletion is caught (exit 1)
+FAIL: deleting only dex while naming the other two is caught gave exit 0, wanted 1
+FAIL: a victim patch that is not kind Deployment is caught gave exit 0, wanted 1
+PASS: a missing folder exits 2 (exit 2)
+FAIL test-bootstrap: 2 failure(s)
+test-bootstrap exit 1
