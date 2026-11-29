@@ -1,4 +1,4 @@
-# gf-backend network policies (plan 4). Step 6: default-deny and DNS. Step 7 adds the allow rules for each flow.
+# gf-backend network policies (plan 4). Default-deny, DNS, then one policy per allowed flow.
 # Rules use labels, never IP addresses (ADR 0003).
 ---
 # Default deny for every pod in the namespace, both directions: an empty podSelector selects all pods and the
@@ -37,3 +37,129 @@ spec:
       ports:
         - {protocol: UDP, port: 53}
         - {protocol: TCP, port: 53}
+---
+# F1, callee side: only the edge may call game-api.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: game-api-ingress
+  namespace: gf-backend
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: game-api
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gf-frontend
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: harbour
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+# F2, F3, F4, caller side: game-api calls the store, hint and the collector, nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: game-api-egress
+  namespace: gf-backend
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: game-api
+  policyTypes: [Egress]
+  egress:
+    - to:  # F2 and F3: same namespace, so a podSelector alone is enough
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: session-store
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hint
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:  # F4
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gf-observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: collector
+      ports:
+        - {protocol: TCP, port: 4319}
+---
+# F2, callee side. THE session-store ingress rule: ONE "from" item, game-api only. hint, the edge, the collector,
+# Grafana, the model, the gateway and an unlabelled pod are all refused (D1, D2, D3, D9). The store also
+# validates boards (defence in depth), but a caller that is not game-api must never reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: session-store-ingress
+  namespace: gf-backend
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: session-store
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: game-api
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+# F3, callee side: only game-api calls hint.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hint-ingress
+  namespace: gf-backend
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hint
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: game-api
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+# F5, caller side: hint may reach the egress gateway and nothing else. There is NO rule to gf-external, so
+# hint cannot reach the model directly (D4, the gateway bypass).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hint-egress
+  namespace: gf-backend
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hint
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gf-egress
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: egress-gateway
+      ports:
+        - {protocol: TCP, port: 8080}

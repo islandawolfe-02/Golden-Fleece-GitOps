@@ -1,4 +1,4 @@
-# gf-egress network policies (plan 4). Step 6: default-deny and DNS. Step 7 adds the allow rules for each flow.
+# gf-egress network policies (plan 4). Default-deny, DNS, then one policy per allowed flow.
 # Rules use labels, never IP addresses (ADR 0003).
 ---
 # Default deny for every pod in the namespace, both directions: an empty podSelector selects all pods and the
@@ -37,3 +37,61 @@ spec:
       ports:
         - {protocol: UDP, port: 53}
         - {protocol: TCP, port: 53}
+---
+# F5, callee side: only hint may use the gateway (D5: game-api may not).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-gateway-ingress
+  namespace: gf-egress
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: egress-gateway
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gf-backend
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hint
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+# F6 and F10, caller side: the gateway reaches the one allowed destination (the model) and, through its
+# log-shipper sidecar (same pod), Loki. Nothing else leaves (D8).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-gateway-egress
+  namespace: gf-egress
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: egress-gateway
+  policyTypes: [Egress]
+  egress:
+    - to:  # F6
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gf-external
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: model
+      ports:
+        - {protocol: TCP, port: 5056}
+    - to:  # F10
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gf-observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: loki
+      ports:
+        - {protocol: TCP, port: 3100}

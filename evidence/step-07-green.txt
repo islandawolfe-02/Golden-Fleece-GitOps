@@ -1,0 +1,26 @@
+parent SHA: e50f6bb (step 6 on main; branch feat/step-07-network-policy-allow-rules)
+executed on work laptop (WSL, 2026-11-29)
+$ python3 -m unittest tests.test_netpol
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.005s
+
+OK
+exit 0
+$ python3 scripts/check_netpol.py base/network-policies tests/flows.yaml | grep -v "^ok"
+check_netpol: 128 flow(s), 0 wrong
+exit 0
+$ python3 scripts/policy_check.py base/network-policies
+policy_check: 0 violation(s)
+exit 0
+$ bash scripts/test-netpol.sh
+PASS: netpol unit tests (exit 0)
+PASS: policy_check accepts the policies (exit 0)
+PASS: simulator passes from a spaced folder (exit 0)
+PASS: simulator fails when there is no policy (exit 1)
+PASS: an ipBlock rule is refused loudly (exit 2)
+PASS: a missing policy folder exits 2 (exit 2)
+PASS test-netpol
+exit 0
+$ bash scripts/run-tests.sh all (PASS lines hidden; any FAIL would show)
+exit 0

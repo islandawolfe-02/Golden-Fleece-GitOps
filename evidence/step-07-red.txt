@@ -1,0 +1,43 @@
+parent SHA: e50f6bb (step 6 on main; branch feat/step-07-network-policy-allow-rules)
+executed on work laptop (WSL, 2026-11-29)
+RED: only default-deny and DNS exist. Allowed flows F1-F10 must report DENIED; F11 (DNS) already passes.
+$ python3 -m unittest tests.test_netpol.TestAllowed
+FAIL: test_every_allowed_flow_is_allowed (flow='F1', source='harbour', target='game-api', port=8080, protocol='TCP')
+AssertionError: False is not true : reported DENIED
+FAIL: test_every_allowed_flow_is_allowed (flow='F2', source='game-api', target='session-store', port=8080, protocol='TCP')
+AssertionError: False is not true : reported DENIED
+FAIL: test_every_allowed_flow_is_allowed (flow='F3', source='game-api', target='hint', port=8080, protocol='TCP')
+AssertionError: False is not true : reported DENIED
+FAIL: test_every_allowed_flow_is_allowed (flow='F4', source='game-api', target='collector', port=4319, protocol='TCP')
+AssertionError: False is not true : reported DENIED
+FAIL: test_every_allowed_flow_is_allowed (flow='F5', source='hint', target='egress-gateway', port=8080, protocol='TCP')
+AssertionError: False is not true : reported DENIED
+FAIL: test_every_allowed_flow_is_allowed (flow='F6', source='egress-gateway', target='model', port=5056, protocol='TCP')
+AssertionError: False is not true : reported DENIED
+FAIL: test_every_allowed_flow_is_allowed (flow='F7', source='collector', target='loki', port=3100, protocol='TCP')
+AssertionError: False is not true : reported DENIED
+FAIL: test_every_allowed_flow_is_allowed (flow='F8', source='grafana', target='loki', port=3100, protocol='TCP')
+AssertionError: False is not true : reported DENIED
+FAIL: test_every_allowed_flow_is_allowed (flow='F9', source='harbour', target='loki', port=3100, protocol='TCP')
+AssertionError: False is not true : reported DENIED
+FAIL: test_every_allowed_flow_is_allowed (flow='F10', source='egress-gateway', target='loki', port=3100, protocol='TCP')
+AssertionError: False is not true : reported DENIED
+FAIL: test_gateway_is_the_only_egress_to_the_external_namespace (tests.test_netpol.TestAllowed.test_gateway_is_the_only_egress_to_the_external_namespace)
+AssertionError: Items in the first set but not the second:
+FAIL: test_only_game_api_may_call_session_store (tests.test_netpol.TestAllowed.test_only_game_api_may_call_session_store)
+AssertionError: False is not true
+Ran 3 tests in 0.016s
+FAILED (failures=12)
+exit 1
+$ python3 scripts/check_netpol.py base/network-policies tests/flows.yaml --only allow | grep WRONG
+WRONG F1 harbour->game-api 8080/TCP: deny (expected allow)
+WRONG F2 game-api->session-store 8080/TCP: deny (expected allow)
+WRONG F3 game-api->hint 8080/TCP: deny (expected allow)
+WRONG F4 game-api->collector 4319/TCP: deny (expected allow)
+WRONG F5 hint->egress-gateway 8080/TCP: deny (expected allow)
+WRONG F6 egress-gateway->model 5056/TCP: deny (expected allow)
+WRONG F7 collector->loki 3100/TCP: deny (expected allow)
+WRONG F8 grafana->loki 3100/TCP: deny (expected allow)
+WRONG F9 harbour->loki 3100/TCP: deny (expected allow)
+WRONG F10 egress-gateway->loki 3100/TCP: deny (expected allow)
+check_netpol: 28 flow(s), 10 wrong
