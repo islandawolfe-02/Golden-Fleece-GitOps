@@ -5,7 +5,7 @@ $ python3 -m unittest tests.test_netpol.TestDenied tests.test_netpol.TestSimulat
 FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D9', source='grafana', target='session-store', port=8080)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_netpol.py", line 35, in test_every_denied_flow_is_denied
+  File "<base>/Golden-Fleece-GitOps/tests/test_netpol.py", line 35, in test_every_denied_flow_is_denied
     self.assertFalse(verdict(flow), "reported ALLOWED")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: True is not false : reported ALLOWED
@@ -14,7 +14,7 @@ AssertionError: True is not false : reported ALLOWED
 FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D9', source='collector', target='game-api', port=8080)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_netpol.py", line 35, in test_every_denied_flow_is_denied
+  File "<base>/Golden-Fleece-GitOps/tests/test_netpol.py", line 35, in test_every_denied_flow_is_denied
     self.assertFalse(verdict(flow), "reported ALLOWED")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: True is not false : reported ALLOWED
@@ -23,7 +23,7 @@ AssertionError: True is not false : reported ALLOWED
 FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D9', source='collector', target='session-store', port=8080)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_netpol.py", line 35, in test_every_denied_flow_is_denied
+  File "<base>/Golden-Fleece-GitOps/tests/test_netpol.py", line 35, in test_every_denied_flow_is_denied
     self.assertFalse(verdict(flow), "reported ALLOWED")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: True is not false : reported ALLOWED

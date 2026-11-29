@@ -4,10 +4,10 @@ RED: TestCollector; no base/collector yet
 FAIL: test_service_is_cluster_ip_on_4319 (tests.test_components.TestCollector.test_service_is_cluster_ip_on_4319)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 156, in setUp
+  File "<base>/Golden-Fleece-GitOps/tests/test_components.py", line 156, in setUp
     self.deployment = only("collector", "Deployment")
                       ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+  File "<base>/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
     raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
 AssertionError: base/collector must hold exactly one Deployment, found 0
 
@@ -15,10 +15,10 @@ AssertionError: base/collector must hold exactly one Deployment, found 0
 FAIL: test_spans_file_is_written_under_the_tmp_volume (tests.test_components.TestCollector.test_spans_file_is_written_under_the_tmp_volume)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 156, in setUp
+  File "<base>/Golden-Fleece-GitOps/tests/test_components.py", line 156, in setUp
     self.deployment = only("collector", "Deployment")
                       ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+  File "<base>/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
     raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
 AssertionError: base/collector must hold exactly one Deployment, found 0
 
