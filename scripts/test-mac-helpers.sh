@@ -30,9 +30,16 @@ case "$FAKE_MODE:$*" in
   allreach:*) echo PROBE-REACHED ;;
   right:*netpol-probe-f*) echo PROBE-REACHED ;;
   right:*netpol-probe-d*) echo PROBE-BLOCKED ;;
+  exec:*) PATH="$NC_PATH" /bin/sh -c "${@: -1}" ;;  # really runs the probe script, with a stub nc (or none)
 esac
 FAKE
 chmod +x "$WORK/fake/kubectl"
+# Stub nc programs for the exec mode (no network is touched): one refuses (exit 1), one is broken (exit 2).
+for stub in refuse:1 broken:2; do
+  mkdir -p "$WORK/nc-${stub%%:*}"; printf '#!/bin/sh\nexit %s\n' "${stub##*:}" > "$WORK/nc-${stub%%:*}/nc"; chmod +x "$WORK/nc-${stub%%:*}/nc"
+done
+mkdir -p "$WORK/nc-none"
+probe_exec() { env PATH="$WORK/fake:$PATH" FAKE_LOG="$WORK/kubectl.log" FAKE_MODE=exec NC_PATH="$WORK/$1" PROBE_IMAGE=example.invalid/probe@sha256:fake bash scripts/netpol-probe.sh; }
 probe() { env PATH="$WORK/fake:$PATH" FAKE_LOG="$WORK/kubectl.log" FAKE_MODE="$1" PROBE_IMAGE=example.invalid/probe@sha256:fake bash scripts/netpol-probe.sh; }
 
 : > "$WORK/kubectl.log"
@@ -47,6 +54,20 @@ expect_exit "a real run without kubectl is pending (needs the Mac), not a pass" 
 expect_exit "a probe that sees F reached and D blocked passes" 0 probe right
 expect_exit "a probe where a denied flow is reached fails" 1 probe allreach
 expect_exit "a probe that prints nothing is an error, not a pass" 1 probe silent
+
+# A probe that cannot tell "blocked" from "nc is broken" would pass every deny flow with no policy enforced.
+: > "$WORK/kubectl.log"
+expect_exit "nc missing from the probe image is an error, never a pass" 1 probe_exec nc-none
+expect_text "a missing nc is reported as an error verdict" "got error"
+expect_exit "an nc that fails with a usage error is an error, never a pass" 1 probe_exec nc-broken
+expect_text "a broken nc is reported as an error verdict" "got error"
+expect_exit "a refused control probe aborts the whole run" 1 probe_exec nc-refuse
+expect_text "the abort names the control probe" "control probe"
+calls="$(wc -l < "$WORK/kubectl.log")"
+[ "$calls" -eq 3 ] && echo "PASS: each aborted run made exactly one kubectl call (the control)" || { echo "FAIL: expected 3 kubectl calls over 3 aborted runs, saw $calls"; failures=$((failures + 1)); }
+: > "$WORK/kubectl.log"
+probe right > /dev/null 2>&1
+head -1 "$WORK/kubectl.log" | grep -q -- "-control" && echo "PASS: the control probe runs first" || { echo "FAIL: the first kubectl call is not the control probe"; failures=$((failures + 1)); }
 
 # --- capture-evidence.sh ---
 cap() { env CAPTURE_OS=Darwin CAPTURE_DATE=2026-01-02 EVIDENCE_DIR="$WORK/mac" bash scripts/capture-evidence.sh "$@"; }

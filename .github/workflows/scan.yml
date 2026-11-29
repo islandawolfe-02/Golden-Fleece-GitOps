@@ -28,11 +28,15 @@ jobs:
           persist-credentials: false
       - name: List the distinct pinned images as JSON
         id: list
-        run: echo "list=$(bash scripts/list-images.sh --json)" >> "$GITHUB_OUTPUT"
+        # An empty list fails the job: while every digest is a placeholder there is nothing scanned, and a skipped
+        # scan must never look green (evidence/scan-results.md keeps it as pending scan).
+        run: |
+          list="$(bash scripts/list-images.sh --json)"
+          if [ "$list" = "[]" ]; then echo "nothing real to scan: every digest is a placeholder (pending)"; exit 1; fi
+          echo "list=$list" >> "$GITHUB_OUTPUT"
 
   scan:
     needs: images
-    if: needs.images.outputs.list != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:

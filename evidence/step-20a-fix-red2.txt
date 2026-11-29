@@ -1,0 +1,25 @@
+parent SHA a2fb511 (docs/step-20a-copy-architecture-and-adr-0011)
+executed on work laptop (WSL, 2026-11-29)
+RED (vacuous-pass fixes), attempt 2 (attempt 1, step-20a-fix-red.txt, hit a syntax error in my test edit and is kept); EXIT lines are the real statuses
+$ python3 -m unittest tests.test_ci tests.test_apps tests.test_docs
+FAIL: test_an_entry_with_a_new_tag_between_name_and_digest_is_still_listed (tests.test_ci.TestListImages.test_an_entry_with_a_new_tag_between_name_and_digest_is_still_listed)
+FAIL: test_an_images_entry_without_a_digest_is_an_error_not_a_dropped_line (tests.test_ci.TestListImages.test_an_images_entry_without_a_digest_is_an_error_not_a_dropped_line)
+FAIL: test_overlays_with_no_images_entry_at_all_are_an_error_not_an_empty_list (tests.test_ci.TestListImages.test_overlays_with_no_images_entry_at_all_are_an_error_not_an_empty_list)
+FAIL: test_an_empty_image_list_fails_the_images_job_and_no_scan_job_is_skipped (tests.test_ci.TestScanJobsNeverSkipSilently.test_an_empty_image_list_fails_the_images_job_and_no_scan_job_is_skipped) (file='validate.yml')
+FAIL: test_an_empty_image_list_fails_the_images_job_and_no_scan_job_is_skipped (tests.test_ci.TestScanJobsNeverSkipSilently.test_an_empty_image_list_fails_the_images_job_and_no_scan_job_is_skipped) (file='scan.yml')
+FAIL: test_the_repo_guards_job_runs_the_real_sha_gate (tests.test_ci.TestScanJobsNeverSkipSilently.test_the_repo_guards_job_runs_the_real_sha_gate)
+FAIL: test_every_required_command_is_run_by_a_job (tests.test_ci.TestValidateRunsTheGuards.test_every_required_command_is_run_by_a_job) (command='scripts/check-action-shas-real.sh')
+FAIL: test_a_base_with_no_volume_claim_at_all_fails_instead_of_passing_vacuously (tests.test_apps.TestCheckerRules.test_a_base_with_no_volume_claim_at_all_fails_instead_of_passing_vacuously)
+FAIL: test_the_bootstrap_gate_row_names_both_placeholder_gates (tests.test_docs.TestRunbooks.test_the_bootstrap_gate_row_names_both_placeholder_gates)
+Ran 57 tests in 14.391s
+FAILED (failures=9)
+EXIT 1
+$ bash scripts/test-mac-helpers.sh
+FAIL: docs unit tests gave exit 1, wanted 0
+FAIL: a missing nc is reported as an error verdict (no 'got error')
+FAIL: a broken nc is reported as an error verdict (no 'got error')
+FAIL: the abort names the control probe (no 'control probe')
+FAIL: expected 3 kubectl calls over 3 aborted runs, saw 330
+FAIL: the first kubectl call is not the control probe
+FAIL test-mac-helpers: 6 failure(s)
+EXIT 1

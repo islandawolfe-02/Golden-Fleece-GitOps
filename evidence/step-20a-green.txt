@@ -1,0 +1,64 @@
+parent SHA 8f37bd7 (main)
+executed on work laptop (WSL, 2026-11-29)
+GREEN (copies): scripts/run-tests.sh all; check-no-secrets on the real repo
+PASS: a second proxied route is caught (exit 1)
+PASS: a read timeout of 400 ms (not below) is caught (exit 1)
+PASS: a read timeout in seconds above 400 ms is caught (exit 1)
+PASS: retries turned on are caught (exit 1)
+PASS: a default that is not 403 is caught (exit 1)
+PASS: a route with no rate limit is caught (exit 1)
+PASS: no request size limit is caught (exit 1)
+PASS: a log line without the request id is caught (exit 1)
+PASS: a log shipper mounting the log volume read-write is caught (exit 1)
+PASS: a shipper with no memory buffer cap is caught (exit 1)
+PASS: a shipper that retries forever is caught (exit 1)
+PASS: a Loki label per request id is caught (exit 1)
+PASS: a folder with no config is caught (exit 1)
+PASS: a missing folder exits 2 (exit 2)
+PASS test-egress
+PASS: promotion unit tests (exit 0)
+PASS: check_promotion accepts the real files from a spaced folder (exit 0)
+PASS: check-no-placeholders fails in a spaced folder while placeholders exist (exit 1)
+PENDING check-no-placeholders: 11 placeholder digest line(s) in overlays/ (pin on the Mac with scripts/pin-first-digests.sh; the root app must not be applied before this passes)
+PASS test-promotion
+PASS: apps unit tests (exit 0)
+PASS: check_apps accepts the real repo (exit 0)
+PASS: check_apps accepts a copy in a spaced folder (exit 0)
+PASS: policy_check accepts apps/ (exit 0)
+PASS: policy_check accepts apps/ from a spaced folder (exit 0)
+PASS test-apps
+PASS: ci unit tests (exit 0)
+PASS: actions are pinned to 40-character SHAs (exit 0)
+PENDING check-action-shas-real: 9 Action pin(s) are still the all-zero placeholder (TBD (blocked: network); read the SHAs on the Mac before the first push)
+PASS test-ci
+PASS: docs unit tests (exit 0)
+PASS: dry-run exits 0 (exit 0)
+PASS: dry-run prints a command for F1
+PASS: dry-run prints a command for F2
+PASS: dry-run prints a command for F5
+PASS: dry-run prints a command for F6
+PASS: dry-run prints a command for D1
+PASS: dry-run prints a command for D3
+PASS: dry-run prints a command for D4
+PASS: dry-run prints a command for D8
+PASS: dry-run prints kubectl commands
+PASS: dry-run called kubectl zero times
+PASS: dry-run uses no wildcard address
+PASS: a real run without PROBE_IMAGE is refused (exit 2)
+PASS: a real run without kubectl is pending (needs the Mac), not a pass (exit 3)
+PASS: a probe that sees F reached and D blocked passes (exit 0)
+PASS: a probe where a denied flow is reached fails (exit 1)
+PASS: a probe that prints nothing is an error, not a pass (exit 1)
+PASS: capture dry-run prints the target path and writes nothing (exit 0)
+PASS: capture dry-run names the dated file
+PASS: dry-run created nothing
+PASS: capture writes the file and returns the command's own exit (exit 3)
+PASS: evidence file holds 'executed on Mac (2026-01-02)'
+PASS: evidence file holds 'exit: 3'
+PASS: evidence file holds 'out'
+PASS: capture never overwrites an existing evidence file (exit 1)
+PASS: capture refuses to claim the Mac label on another OS (exit 2)
+PASS: capture refuses a command that would print a Secret (exit 2)
+PASS: capture refuses a name with a slash (exit 2)
+PASS test-mac-helpers
+EXIT 0

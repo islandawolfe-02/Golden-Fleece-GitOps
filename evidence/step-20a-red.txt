@@ -1,0 +1,29 @@
+parent SHA 8f37bd7 (main)
+executed on work laptop (WSL, 2026-11-29)
+RED (copies): python3 -m unittest tests.test_docs
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/ARCHITECTURE.md'
+
+======================================================================
+ERROR: test_the_safe_adr_copies_exist (tests.test_docs.TestCopies.test_the_safe_adr_copies_exist) (adr='0011-new-deploy-repo-for-p5-kustomize-app-of-apps.md')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_docs.py", line 92, in test_the_safe_adr_copies_exist
+    self.assertGreater(len(text_of(ROOT / "adr" / name)), 500)
+                           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_docs.py", line 20, in text_of
+    return path.read_text(encoding="utf-8")
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 788, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 772, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/adr/0011-new-deploy-repo-for-p5-kustomize-app-of-apps.md'
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.598s
+
+FAILED (errors=2)
+EXIT 1

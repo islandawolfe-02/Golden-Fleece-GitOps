@@ -30,7 +30,7 @@ GUARDS = {
 }
 REQUIRED_COMMANDS = list(GUARDS) + [
     "scripts/install-tools.sh", "scripts/build-all.sh", "scripts/policy_check.py", "scripts/check_apps.py",
-    "scripts/check_netpol.py", "scripts/check-digests.sh",
+    "scripts/check_netpol.py", "scripts/check-digests.sh", "scripts/check-action-shas-real.sh",
 ]
 PLACEHOLDER_DIGEST = "sha256:" + "0" * 64
 REAL_DIGEST = "sha256:" + "c" * 64
@@ -164,9 +164,44 @@ class TestListImages(unittest.TestCase):
         result = self.list_images("--json")
         self.assertEqual(["ghcr.io/example/b@" + REAL_DIGEST], json.loads(result.stdout))
 
+    def write_overlay(self, component, text):
+        folder = self.work / "overlays" / "mac" / component
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "kustomization.yaml").write_text(text, encoding="utf-8", newline="\n")
+
+    def test_an_entry_with_a_new_tag_between_name_and_digest_is_still_listed(self):
+        self.write_overlay("d", "images:\n  - name: ghcr.io/example/d\n    newTag: v1\n    digest: %s\n" % REAL_DIGEST)
+        self.assertIn("ghcr.io/example/d@" + REAL_DIGEST, self.list_images().stdout.split())
+
+    def test_an_images_entry_without_a_digest_is_an_error_not_a_dropped_line(self):
+        self.write_overlay("d", "images:\n  - name: ghcr.io/example/d\n    newTag: v1\n")
+        result = self.list_images()
+        self.assertEqual(1, result.returncode)
+        self.assertIn("ghcr.io/example/d", result.stderr)
+
+    def test_overlays_with_no_images_entry_at_all_are_an_error_not_an_empty_list(self):
+        shutil.rmtree(self.work / "overlays")
+        self.write_overlay("d", "resources: []\n")
+        self.assertEqual(1, self.list_images("--json").returncode)
+
     def test_no_overlay_folder_is_an_error_not_an_empty_list(self):
         shutil.rmtree(self.work / "overlays")
         self.assertEqual(2, self.list_images().returncode)
+
+
+class TestScanJobsNeverSkipSilently(unittest.TestCase):
+    def test_an_empty_image_list_fails_the_images_job_and_no_scan_job_is_skipped(self):
+        for name in ("validate.yml", "scan.yml"):
+            doc = load(WORKFLOWS / name)
+            with self.subTest(file=name):
+                self.assertNotIn("if", doc["jobs"]["scan"])
+                text = "\n".join(run_lines({"jobs": {"images": doc["jobs"]["images"]}}))
+                self.assertIn("list-images.sh", text)
+                self.assertIn("[]", text)  # the step compares the list with [] and fails
+
+    def test_the_repo_guards_job_runs_the_real_sha_gate(self):
+        doc = load(WORKFLOWS / "validate.yml")
+        self.assertIn("scripts/check-action-shas-real.sh", "\n".join(run_lines({"jobs": {"g": doc["jobs"]["repo-guards"]}})))
 
 
 class TestPinnedActionGate(unittest.TestCase):
