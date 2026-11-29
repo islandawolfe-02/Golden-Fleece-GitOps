@@ -152,6 +152,10 @@ class TestCheckerRules(unittest.TestCase):
         save(path, doc)
         self.run_checker("pvc-delete-false")
 
+    def test_a_base_with_no_volume_claim_at_all_fails_instead_of_passing_vacuously(self):
+        (self.work / "base" / "session-store" / "pvc.yaml").unlink()
+        self.run_checker("pvc-delete-false")
+
     def test_no_apps_folder_fails_instead_of_passing_vacuously(self):
         shutil.rmtree(self.work / "apps")
         result = subprocess.run([sys.executable, str(CHECKER), str(self.work)], capture_output=True, text=True)

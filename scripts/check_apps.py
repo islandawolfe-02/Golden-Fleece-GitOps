@@ -82,14 +82,17 @@ def check_sync_policy(path, policy):
 
 def check_pvcs(root):
     """Every PVC in base/ must carry Prune=false and Delete=false, so Argo never removes the stored data."""
-    found = []
+    found, claims = [], 0
     for path in sorted((root / "base").rglob("*.yaml")):
         for doc in yaml.safe_load_all(path.read_text(encoding="utf-8")):
             if not isinstance(doc, dict) or doc.get("kind") != "PersistentVolumeClaim":
                 continue
+            claims += 1
             options = ((doc.get("metadata") or {}).get("annotations") or {}).get(SYNC_OPTIONS_KEY, "")
             if "Prune=false" not in options or "Delete=false" not in options:
                 found.append(fail("pvc-delete-false", path, "needs %s: Prune=false,Delete=false" % SYNC_OPTIONS_KEY))
+    if claims == 0:  # the session-store claim must exist; a check over nothing would pass vacuously
+        found.append(fail("pvc-delete-false", root / "base", "no PersistentVolumeClaim found (session-store needs one)"))
     return found
 
 

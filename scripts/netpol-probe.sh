@@ -24,9 +24,11 @@ esac
 plan="$(python3 scripts/netpol_probe_plan.py)" || { echo "FAIL: cannot plan the probes"; exit 2; }
 
 # One probe command. The container prints a marker, so a pod that never ran is not mistaken for a blocked flow.
+# nc exit 0 = connected, 1 = refused or timed out (the only "blocked" answers); a missing nc (127) or any other
+# status (usage error, bad flag) prints PROBE-ERROR, so a broken probe image can never make a deny flow pass.
 build_command() { # build_command <id> <namespace> <labels> <host> <port> -> sets COMMAND (an array)
   COMMAND=(kubectl run "$1" -n "$2" --image="${PROBE_IMAGE:-<PROBE_IMAGE>}" --labels="$3" --restart=Never --rm -i --quiet --command --
-           sh -c "nc -z -w $TIMEOUT $4 $5 && echo PROBE-REACHED || echo PROBE-BLOCKED")
+           sh -c "command -v nc >/dev/null 2>&1 || { echo PROBE-ERROR nc-missing; exit 0; }; nc -z -w $TIMEOUT $4 $5; rc=\$?; if [ \$rc -eq 0 ]; then echo PROBE-REACHED; elif [ \$rc -eq 1 ]; then echo PROBE-BLOCKED; else echo PROBE-ERROR nc-exit-\$rc; fi")
 }
 
 if [ "$dry_run" -eq 1 ]; then
@@ -40,15 +42,31 @@ fi
 [ -n "${PROBE_IMAGE:-}" ] || { echo "FAIL: set PROBE_IMAGE to a digest-pinned image that has nc"; exit 2; }
 command -v kubectl >/dev/null 2>&1 || { echo "pending (Mac): kubectl is not available here"; exit 3; }
 
+verdict_of() { # verdict_of <output> -> allow, deny or error (an error marker wins over any other text)
+  case "$1" in
+    *PROBE-ERROR*) echo error ;;
+    *PROBE-REACHED*) echo allow ;;
+    *PROBE-BLOCKED*) echo deny ;;
+    *) echo error ;;
+  esac
+}
+
+# A known-ALLOWED control probe first: if it does not reach, the probe image, DNS or the cluster is broken and every
+# "blocked" answer after it would mean nothing, so the whole run stops.
+first_allowed="$(printf '%s\n' "$plan" | awk -F'\t' '$2 == "allow" { print; exit }')"
+IFS=$'\t' read -r id expect namespace labels host port <<< "$first_allowed"
+build_command "$id-control" "$namespace" "$labels" "$host" "$port"
+control="$(verdict_of "$("${COMMAND[@]}" 2>&1)")"
+if [ "$control" != allow ]; then
+  echo "FAIL: control probe $id-control $host:$port expected allow, got $control; nothing else was run"
+  exit 1
+fi
+echo "PASS: control probe $id-control reached $host:$port"
+
 failed=0
 while IFS=$'\t' read -r id expect namespace labels host port; do
   build_command "$id" "$namespace" "$labels" "$host" "$port"
-  output="$("${COMMAND[@]}" 2>&1)"
-  case "$output" in
-    *PROBE-REACHED*) verdict=allow ;;
-    *PROBE-BLOCKED*) verdict=deny ;;
-    *) verdict=error ;;
-  esac
+  verdict="$(verdict_of "$("${COMMAND[@]}" 2>&1)")"
   if [ "$verdict" = "$expect" ]; then echo "PASS: $id $host:$port expected $expect"
   else echo "FAIL: $id $host:$port expected $expect, got $verdict"; failed=1; fi
 done <<< "$plan"

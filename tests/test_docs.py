@@ -60,6 +60,11 @@ class TestRunbooks(unittest.TestCase):
         self.assertIn("scripts/check-no-placeholders.sh", text)
         self.assertIn("executed on Mac", text)
 
+    def test_the_bootstrap_gate_row_names_both_placeholder_gates(self):
+        row = [line for line in text_of(DOCS / "bootstrap.md").splitlines() if line.startswith("| 8 |")][0]
+        self.assertIn("check-no-placeholders.sh", row)
+        self.assertIn("check-action-shas-real.sh", row)
+
     def test_bootstrap_lists_what_must_be_filled_in_before_the_first_push(self):
         text = text_of(DOCS / "bootstrap.md")
         for word in ("tools.lock", "check-action-shas-real.sh", "bootstrap/argocd", "TBD"):

@@ -28,7 +28,7 @@ These are `TBD (blocked: network)` in the repo. Do them on a branch on the Mac, 
 | 5 | Namespaces and projects | `kubectl apply -f bootstrap/namespaces.yaml -f bootstrap/projects.yaml` | an admin step, not an app change |
 | 6 | Secrets, by hand | `harbour-tls` (`mkcert`, then `kubectl create secret tls`, then delete the loose files); the updater deploy key (`ssh-keygen -t ed25519`, public half added in GitHub with write access to this repo only) | never committed; see `docs/key-rotation-log.md` |
 | 7 | First digests | `scripts/pin-first-digests.sh`, open one PR, CI green, review comment, merge; pin the four third-party digests by hand | plan 3.5 |
-| 8 | Gate | `scripts/check-no-placeholders.sh` must exit 0 | the root app must not be applied before this |
+| 8 | Gate | `scripts/check-no-placeholders.sh` and `scripts/check-action-shas-real.sh` must both exit 0 | the root app must not be applied before this |
 | 9 | Start GitOps | `kubectl apply -f bootstrap/root-app.yaml`; watch `kubectl -n argocd get applications -w` | waves in plan 1.2 |
 | 10 | First checks | all pods Ready; `kubectl top pods -A` (fills plan section 6 with real numbers); port-forward harbour (README) and play East, East, South, South on `?boardId=reference` | V2 |
 | 11 | Prove the controls | `scripts/netpol-probe.sh` (V5); the deploy-key refusal on `main` (V6); shipper kill and Loki-down tests (V7) | keep failure output |

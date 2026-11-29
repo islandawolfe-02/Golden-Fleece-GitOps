@@ -44,6 +44,9 @@ jobs:
         run: bash scripts/check-lf.sh
       - name: Every Action pinned to a full SHA
         run: bash scripts/check-actions-pinned.sh
+      # Red until the owner fills the real Action SHAs on the Mac (docs/bootstrap.md); PENDING locally, never a pass.
+      - name: No placeholder Action SHA left
+        run: bash scripts/check-action-shas-real.sh
 
   build:
     runs-on: ubuntu-latest
@@ -108,13 +111,15 @@ jobs:
           persist-credentials: false
       - name: List the distinct pinned images as JSON
         id: list
-        run: echo "list=$(bash scripts/list-images.sh --json)" >> "$GITHUB_OUTPUT"
+        # An empty list fails the job: while every digest is a placeholder there is nothing scanned, and a skipped
+        # scan must never look green (evidence/scan-results.md keeps it as pending scan).
+        run: |
+          list="$(bash scripts/list-images.sh --json)"
+          if [ "$list" = "[]" ]; then echo "nothing real to scan: every digest is a placeholder (pending)"; exit 1; fi
+          echo "list=$list" >> "$GITHUB_OUTPUT"
 
   scan:
     needs: images
-    # Nothing real to scan while every digest is still a placeholder: the job is skipped, which is NOT a pass
-    # (evidence/scan-results.md keeps it as pending scan).
-    if: needs.images.outputs.list != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:

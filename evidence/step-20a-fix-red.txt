@@ -1,0 +1,14 @@
+parent SHA a2fb511 (docs/step-20a-copy-architecture-and-adr-0011)
+executed on work laptop (WSL, 2026-11-29)
+RED (vacuous-pass fixes): the new tests, before any fix; EXIT lines are the real statuses
+$ python3 -m unittest tests.test_ci tests.test_apps tests.test_docs
+EXIT 1
+$ bash scripts/test-mac-helpers.sh
+FAIL: docs unit tests gave exit 1, wanted 0
+FAIL: a missing nc is reported as an error verdict (no 'got error')
+FAIL: a broken nc is reported as an error verdict (no 'got error')
+FAIL: the abort names the control probe (no 'control probe')
+FAIL: expected 3 kubectl calls over 3 aborted runs, saw 330
+FAIL: the first kubectl call is not the control probe
+FAIL test-mac-helpers: 6 failure(s)
+EXIT 1
