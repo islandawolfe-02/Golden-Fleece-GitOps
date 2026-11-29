@@ -1,0 +1,50 @@
+# The five P5 namespaces (GQ1). Made here, by hand, once (bootstrap/ is never synced by Argo) so that no Argo project
+# needs the right to create namespaces: a project that could create any namespace could create one with weak labels.
+#
+# Pod Security (GQ4 option A): "baseline" is enforced now; "restricted" only warns. After one clean run on the Mac
+# (no warnings), change enforce to "restricted". Starting at baseline means a small mistake in the first deploy gives
+# a warning to read, not a refused pod.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gf-frontend
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gf-backend
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gf-egress
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gf-external
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gf-observability
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted

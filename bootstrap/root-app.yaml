@@ -1,0 +1,25 @@
+# The root Application (app-of-apps, ADR 0011): reads apps/ and creates one child Application per component.
+# Applied by hand ONCE, after bootstrap/argocd, namespaces.yaml and projects.yaml, and only once apps/ holds the
+# children (step 6 onward): until then Argo reports that the path is missing.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: p5-root
+  namespace: argocd
+  # No resources-finalizer: deleting this Application must never delete the children, their workloads or the PVC.
+spec:
+  project: p5
+  source:
+    repoURL: https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+    path: apps
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      selfHeal: true   # Git is the only source of change
+      prune: false     # storage is never pruned by Argo; orphans are removed by hand with approval
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
