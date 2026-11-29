@@ -1,0 +1,11 @@
+# Bad on purpose: a pod-bearing kind the checker cannot read must be rejected, never skipped
+apiVersion: v1
+kind: ReplicationController
+metadata:
+  name: demo
+  labels:
+    app.kubernetes.io/name: demo
+spec:
+  template:
+    spec:
+      containers: []

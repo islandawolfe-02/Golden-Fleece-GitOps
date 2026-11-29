@@ -1,0 +1,14 @@
+# Bad on purpose: a ReplicaSet with hostNetwork
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: demo
+  labels:
+    app.kubernetes.io/name: demo
+spec:
+  template:
+    spec:
+      hostNetwork: true
+      containers:
+        - name: app
+          image: ghcr.io/example/demo@sha256:0000000000000000000000000000000000000000000000000000000000000001

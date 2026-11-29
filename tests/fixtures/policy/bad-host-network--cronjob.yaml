@@ -1,0 +1,17 @@
+# Bad on purpose: a CronJob whose pod spec (spec.jobTemplate.spec.template.spec) has hostNetwork
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: demo
+  labels:
+    app.kubernetes.io/name: demo
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          hostNetwork: true
+          containers:
+            - name: app
+              image: ghcr.io/example/demo@sha256:0000000000000000000000000000000000000000000000000000000000000001

@@ -12,7 +12,15 @@ from pathlib import Path
 
 import yaml
 
-WORKLOAD_KINDS = ("Deployment", "StatefulSet", "DaemonSet", "Job")
+WORKLOAD_KINDS = ("Deployment", "StatefulSet", "DaemonSet", "Job", "ReplicaSet", "CronJob", "Pod")
+# Pod-bearing kinds this checker cannot read: rejected, because skipping them would pass them silently.
+UNSUPPORTED_KINDS = ("ReplicationController", "PodTemplate")
+# Where the pod spec lives. Most kinds nest it under spec.template.spec.
+POD_SPEC_PATHS = {
+    "Pod": ("spec",),
+    "CronJob": ("spec", "jobTemplate", "spec", "template", "spec"),
+}
+DEFAULT_POD_SPEC_PATH = ("spec", "template", "spec")
 NAME_LABEL = "app.kubernetes.io/name"
 LOG_VOLUME = "logs"  # the shared log folder (plan 6): read-write for the app, read-only for the shipper
 LOG_SHIPPER = "log-shipper"
@@ -21,8 +29,21 @@ PROBES = ("startupProbe", "readinessProbe", "livenessProbe")
 RESOURCE_FIELDS = (("requests", "cpu"), ("requests", "memory"), ("limits", "cpu"), ("limits", "memory"))
 
 
+def spec_of(doc):
+    # "spec:" with no value loads as None, so every lookup goes through "or {}".
+    return doc.get("spec") or {}
+
+
 def pod_spec(doc):
-    return doc.get("spec", {}).get("template", {}).get("spec", {}) or {}
+    node = doc
+    for key in POD_SPEC_PATHS.get(doc.get("kind"), DEFAULT_POD_SPEC_PATH):
+        node = (node.get(key) if isinstance(node, dict) else None) or {}
+    return node
+
+
+def effective(container_context, pod_context, key):
+    # Kubernetes applies the container's value when the key is present there, else the pod's.
+    return container_context[key] if key in container_context else pod_context.get(key)
 
 
 def regular_containers(doc):
@@ -66,9 +87,9 @@ def rule_security_context(doc):
         if "ALL" not in ((context.get("capabilities") or {}).get("drop") or []):
             messages.append("container %s needs capabilities.drop: [ALL]" % name)
         # runAsNonRoot and seccompProfile may be set on the pod or on the container.
-        if (context.get("runAsNonRoot") or pod_context.get("runAsNonRoot")) is not True:
+        if effective(context, pod_context, "runAsNonRoot") is not True:
             messages.append("container %s needs runAsNonRoot: true (pod or container)" % name)
-        seccomp = context.get("seccompProfile") or pod_context.get("seccompProfile") or {}
+        seccomp = effective(context, pod_context, "seccompProfile") or {}
         if seccomp.get("type") != "RuntimeDefault":
             messages.append("container %s needs seccompProfile RuntimeDefault (pod or container)" % name)
     return messages
@@ -102,7 +123,7 @@ def rule_probes(doc):
 
 def rule_recreate_with_pvc(doc):
     uses_pvc = any("persistentVolumeClaim" in v for v in volumes(doc))
-    strategy = (doc.get("spec", {}).get("strategy") or {}).get("type")
+    strategy = (spec_of(doc).get("strategy") or {}).get("type")
     # Two pods must never write the same SQLite file, so a PVC needs stop-then-start.
     if doc["kind"] == "Deployment" and uses_pvc and strategy != "Recreate":
         return ["mounts a PVC, so strategy.type must be Recreate (it is %s)" % strategy]
@@ -126,13 +147,13 @@ def rule_log_shipper_readonly(doc):
 
 
 def rule_name_label(doc):
-    if not (doc.get("metadata", {}).get("labels") or {}).get(NAME_LABEL):
+    if not ((doc.get("metadata") or {}).get("labels") or {}).get(NAME_LABEL):
         return ["metadata.labels has no %s" % NAME_LABEL]
     return []
 
 
 def rule_service_type(doc):
-    service_type = doc.get("spec", {}).get("type", "ClusterIP")
+    service_type = spec_of(doc).get("type", "ClusterIP")
     if service_type in BAD_SERVICE_TYPES:
         return ["Service type %s exposes the pod outside the cluster; use ClusterIP" % service_type]
     return []
@@ -166,7 +187,12 @@ def rules_for(kind):
 def check_document(path, doc):
     if not isinstance(doc, dict) or "kind" not in doc:
         return []
-    name = doc.get("metadata", {}).get("name", "?")
+    name = (doc.get("metadata") or {}).get("name", "?")
+    if doc["kind"] == "List":  # a List is only a wrapper: check every item in it
+        return [line for item in doc.get("items") or [] for line in check_document(path, item)]
+    if doc["kind"] in UNSUPPORTED_KINDS:
+        return ["%s: %s/%s: rule=unsupported-kind: this checker cannot read a %s; use a Deployment, StatefulSet, DaemonSet, Job, CronJob, ReplicaSet or Pod"
+                % (path, doc["kind"], name, doc["kind"])]
     lines = []
     for rule_id, rule in rules_for(doc["kind"]).items():
         for message in rule(doc):
@@ -196,6 +222,9 @@ def main(arguments):
     missing = [a for a in arguments if not Path(a).exists()]
     if missing:
         print("policy_check: no such path: %s" % missing[0])
+        return 2
+    if not [path for argument in arguments for path in yaml_files(argument)]:
+        print("policy_check: no manifests found")  # scanning nothing proves nothing
         return 2
     violations = [line for argument in arguments for path in yaml_files(argument) for line in check_file(path)]
     for line in violations:
