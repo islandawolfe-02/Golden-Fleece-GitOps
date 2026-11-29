@@ -1,0 +1,136 @@
+"""Component tests on the RAW base/<component> YAML (plan section 11, steps 8 to 18). No kustomize needed.
+Run from the repo root: python3 -m unittest tests.test_components
+"""
+import re
+import unittest
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+BASE = ROOT / "base"
+FLOWS = yaml.safe_load((ROOT / "tests" / "flows.yaml").read_text(encoding="utf-8"))
+PART_OF = "app.kubernetes.io/part-of"
+NAME = "app.kubernetes.io/name"
+SYNC_OPTIONS = "argocd.argoproj.io/sync-options"
+
+
+def manifests(component):
+    """Every Kubernetes document in base/<component>/*.yaml (empty list when the folder is missing)."""
+    folder = BASE / component
+    found = []
+    for path in sorted(folder.glob("*.yaml")) if folder.is_dir() else []:
+        found += [d for d in yaml.safe_load_all(path.read_text(encoding="utf-8")) if d]
+    return found
+
+
+def of_kind(component, kind):
+    return [d for d in manifests(component) if d.get("kind") == kind]
+
+
+def only(component, kind):
+    found = of_kind(component, kind)
+    if len(found) != 1:
+        raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+    return found[0]
+
+
+def pod_spec(deployment):
+    return deployment["spec"]["template"]["spec"]
+
+
+class TestLoki(unittest.TestCase):
+    def setUp(self):
+        self.deployment = only("loki", "Deployment")
+        self.pod = pod_spec(self.deployment)
+        self.container = self.pod["containers"][0]
+
+    def test_single_replica_that_stops_before_it_starts(self):
+        # Recreate: two Lokis must never write the same PVC (GQ8 = B).
+        self.assertEqual(1, self.deployment["spec"]["replicas"])
+        self.assertEqual("Recreate", self.deployment["spec"]["strategy"]["type"])
+
+    def test_pod_is_labelled_for_the_network_policies(self):
+        labels = self.deployment["spec"]["template"]["metadata"]["labels"]
+        self.assertEqual("loki", labels[NAME])
+        self.assertEqual("golden-fleece", labels[PART_OF])
+
+    def test_data_lives_on_a_pvc_not_an_emptydir(self):
+        data = [v for v in self.pod["volumes"] if v["name"] == "data"]
+        self.assertEqual(1, len(data))
+        self.assertEqual("loki-data", data[0]["persistentVolumeClaim"]["claimName"])
+        self.assertNotIn("emptyDir", data[0])
+
+    def test_pvc_is_one_gi_and_never_pruned_or_deleted_by_argo(self):
+        pvc = only("loki", "PersistentVolumeClaim")
+        self.assertEqual("loki-data", pvc["metadata"]["name"])
+        self.assertEqual("1Gi", pvc["spec"]["resources"]["requests"]["storage"])
+        self.assertEqual(["ReadWriteOnce"], pvc["spec"]["accessModes"])
+        self.assertEqual("Prune=false,Delete=false", pvc["metadata"]["annotations"][SYNC_OPTIONS])
+
+    def test_volume_is_writable_by_the_non_root_user(self):
+        self.assertTrue(self.pod["securityContext"].get("fsGroup"))
+
+    def test_limits_match_the_memory_budget(self):
+        resources = self.container["resources"]
+        self.assertEqual({"cpu": "50m", "memory": "128Mi"}, resources["requests"])
+        self.assertEqual({"cpu": "500m", "memory": "256Mi"}, resources["limits"])
+
+    def test_probes_use_ready_on_3100(self):
+        for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
+            with self.subTest(probe=probe):
+                http = self.container[probe]["httpGet"]
+                self.assertEqual(("/ready", 3100), (http["path"], http["port"]))
+
+    def test_image_is_pinned_by_digest_form(self):
+        self.assertRegex(self.container["image"], r"@sha256:[0-9a-f]{64}$")
+
+    def test_service_is_cluster_ip_on_3100(self):
+        service = only("loki", "Service")
+        self.assertEqual("ClusterIP", service["spec"].get("type", "ClusterIP"))
+        self.assertEqual("loki", service["metadata"]["name"])
+        self.assertEqual("loki", service["spec"]["selector"][NAME])
+        self.assertEqual([3100], [p["port"] for p in service["spec"]["ports"]])
+
+    def test_config_comes_from_a_generated_config_map(self):
+        kustomization = yaml.safe_load((BASE / "loki" / "kustomization.yaml").read_text(encoding="utf-8"))
+        generator = kustomization["configMapGenerator"][0]
+        self.assertEqual("loki-config", generator["name"])
+        config_volume = [v for v in self.pod["volumes"] if v["name"] == "config"][0]
+        self.assertEqual("loki-config", config_volume["configMap"]["name"])
+
+    def test_loki_config_is_single_tenant_on_3100_with_short_retention(self):
+        kustomization = yaml.safe_load((BASE / "loki" / "kustomization.yaml").read_text(encoding="utf-8"))
+        file_entry = kustomization["configMapGenerator"][0]["files"][0]
+        self.assertTrue(file_entry.startswith("loki.yaml="))
+        config = yaml.safe_load((BASE / "loki" / file_entry.split("=", 1)[1]).read_text(encoding="utf-8"))
+        self.assertIs(False, config["auth_enabled"])
+        self.assertEqual(3100, config["server"]["http_listen_port"])
+        self.assertTrue(re.fullmatch(r"\d+h", config["limits_config"]["retention_period"]))
+        self.assertEqual("/loki", config["common"]["path_prefix"])
+
+
+class TestWorkloadsMatchTheFlowData(unittest.TestCase):
+    """Plan 1.3: a Deployment's label and ports must appear in tests/flows.yaml, so workloads and policies cannot drift."""
+
+    def test_each_deployment_label_and_port_is_in_flows(self):
+        deployments = [(c.name, d) for c in sorted(BASE.iterdir()) if c.is_dir() for d in of_kind(c.name, "Deployment")]
+        self.assertTrue(deployments, "no Deployment found under base/")
+        for component, deployment in deployments:
+            with self.subTest(component=component):
+                template = deployment["spec"]["template"]["metadata"]["labels"]
+                pod = FLOWS["pods"].get(template[NAME])
+                self.assertIsNotNone(pod, "%s is not a pod in tests/flows.yaml" % template[NAME])
+                self.assertEqual(pod["labels"], {NAME: template[NAME]})
+                ports = {p["containerPort"] for c in pod_spec(deployment)["containers"] for p in c.get("ports") or []}
+                targeted = {p for f in FLOWS["flows"] if template[NAME] in _as_list(f["to"]) for p in _as_list(f["port"])}
+                if targeted:  # a pod nobody calls (harbour, grafana) has no port to compare
+                    self.assertTrue(ports & targeted, "ports %s not in the flows %s" % (ports, targeted))
+
+
+def _as_list(value):
+    return value if isinstance(value, list) else [value]
+
+
+if __name__ == "__main__":
+    unittest.main()

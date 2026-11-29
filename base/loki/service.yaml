@@ -1,0 +1,17 @@
+# ClusterIP only: Loki is never exposed outside the cluster. Callers (collector, grafana, the shippers) are
+# allowed by the network policies in base/network-policies/observability.yaml.
+apiVersion: v1
+kind: Service
+metadata:
+  name: loki
+  labels:
+    app.kubernetes.io/name: loki
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: loki
+  ports:
+    - name: http
+      port: 3100
+      targetPort: 3100

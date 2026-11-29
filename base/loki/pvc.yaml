@@ -1,0 +1,17 @@
+# Loki's data (GQ8 = B, owner 2026-11-29): a 1 Gi volume, so the evidence rows survive a Loki restart.
+# Argo must never prune or delete it: Prune=false keeps it when it leaves Git, Delete=false keeps it when the
+# Application is deleted. Verify on the Mac that the pinned Argo CD accepts this comma-separated value.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: loki-data
+  labels:
+    app.kubernetes.io/name: loki
+    app.kubernetes.io/part-of: golden-fleece
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]  # one node, one writer
+  resources:
+    requests:
+      storage: 1Gi  # default StorageClass; verify one exists on the Mac (V1)
