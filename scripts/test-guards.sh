@@ -43,6 +43,7 @@ expect_fail "local paths (Windows user folder)" bash scripts/check-no-local-path
 expect_fail "local paths (WSL user folder)"     bash scripts/check-no-local-paths.sh $F/local-paths-wsl
 expect_fail "local paths (/home/<name>/)"       bash scripts/check-no-local-paths.sh $F/local-paths-home
 expect_pass "local paths (placeholders only)"   bash scripts/check-no-local-paths.sh $F/local-paths-ok
+expect_pass "local paths (this repo, the guard must not match itself)" bash scripts/check-no-local-paths.sh
 
 # Spaced-folder proof: the guards once printed PASS without scanning when the path had a space.
 # Each bad fixture is copied under a folder whose name contains a space; the guard must still exit 1.
