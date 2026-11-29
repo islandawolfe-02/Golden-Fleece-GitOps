@@ -1,4 +1,4 @@
-# gf-observability network policies (plan 4). Step 6: default-deny and DNS. Step 7 adds the allow rules for each flow.
+# gf-observability network policies (plan 4). Default-deny, DNS, then one policy per allowed flow.
 # Rules use labels, never IP addresses (ADR 0003).
 ---
 # Default deny for every pod in the namespace, both directions: an empty podSelector selects all pods and the
@@ -37,3 +37,108 @@ spec:
       ports:
         - {protocol: UDP, port: 53}
         - {protocol: TCP, port: 53}
+---
+# F4, callee side: only game-api pushes action spans to the collector.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: collector-ingress
+  namespace: gf-observability
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: collector
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gf-backend
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: game-api
+      ports:
+        - {protocol: TCP, port: 4319}
+---
+# F7, caller side: the collector pushes spans to Loki (same namespace). Nothing else (D9).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: collector-egress
+  namespace: gf-observability
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: collector
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: loki
+      ports:
+        - {protocol: TCP, port: 3100}
+---
+# F8, caller side: Grafana queries Loki. Nothing else (D9). Ingress needs no rule: the owner reaches Grafana by
+# port-forward (plan 4.1 rule 5).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: grafana-egress
+  namespace: gf-observability
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: grafana
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: loki
+      ports:
+        - {protocol: TCP, port: 3100}
+---
+# F7 to F10, callee side: Loki takes pushes and queries on 3100 from exactly four callers: the collector and
+# Grafana (same namespace), the edge log-shipper and the gateway log-shipper (other namespaces, each as ONE item
+# with both selectors, so no other pod in those namespaces gets in).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: loki-ingress
+  namespace: gf-observability
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: loki
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: collector
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: grafana
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gf-frontend
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: harbour
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gf-egress
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: egress-gateway
+      ports:
+        - {protocol: TCP, port: 3100}

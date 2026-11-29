@@ -5,9 +5,9 @@ set -u
 cd "$(dirname "$0")/.."
 POLICIES=base/network-policies
 FLOWS=tests/flows.yaml
-# Step 6 checked only the denied flows (the allow rules did not exist yet); step 7 adds the allowed ones.
-TEST_CLASSES="tests.test_netpol.TestDenied tests.test_netpol.TestSimulator tests.test_netpol.TestSimulatorRejectsUnsupportedFields"
-ONLY_ARGS="--only deny"
+# Both the denied and the allowed flows are checked (step 7).
+TEST_CLASSES="tests.test_netpol"
+ONLY_ARGS=""
 SPACED="$(mktemp -d "/tmp/netpol test.XXXX")"  # a space in the path on purpose
 trap 'rm -rf "$SPACED"' EXIT
 failures=0
