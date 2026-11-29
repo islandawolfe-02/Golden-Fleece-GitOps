@@ -3,9 +3,17 @@
 # (CRD kinds need their schema supplied with -schema-location when an overlay renders one).
 # Renders every component overlay (overlays/<installation>/<component>) with kustomize, checks it with kubeconform and compares it with its golden file.
 # Exit 0 all good, 1 a failure (including no overlay at all), 3 pending (the tools are not installed yet).
+# --bless writes tests/golden/<name>.yaml from the render instead of comparing, only when asked; the default stays fail-closed.
+# Run it on the Mac, read the diff, and commit the goldens BEFORE branch protection is on (docs/bootstrap.md).
 # OVERLAYS_DIR, GOLDEN_DIR and TOOLS_DIR are test seams.
 set -u
 cd "$(dirname "$0")/.."
+BLESS=0
+case "${1:-}" in
+  "") ;;
+  --bless) BLESS=1 ;;
+  *) echo "usage: build-all.sh [--bless]"; exit 2 ;;
+esac
 OVERLAYS="${OVERLAYS_DIR:-overlays}"
 GOLDEN="${GOLDEN_DIR:-tests/golden}"
 TOOLS="${TOOLS_DIR:-.tools}"
@@ -21,8 +29,10 @@ failed=0
 for file in "${overlay_files[@]}"; do
   dir=$(dirname "$file"); name=$(basename "$dir"); out=$(mktemp)
   if "$TOOLS/kustomize" build "$dir" > "$out" && "$TOOLS/kubeconform" -strict -summary < "$out"; then
+    if [ "$BLESS" -eq 1 ]; then
+      mkdir -p "$GOLDEN" && cp "$out" "$GOLDEN/$name.yaml" && echo "blessed $GOLDEN/$name.yaml" || failed=1
     # A missing golden file is a failure: comparing against nothing would pass vacuously.
-    if [ -f "$GOLDEN/$name.yaml" ]; then
+    elif [ -f "$GOLDEN/$name.yaml" ]; then
       bash scripts/golden-diff.sh "$GOLDEN/$name.yaml" "$out" || failed=1
     else
       echo "FAIL: overlay $name has no golden file at $GOLDEN/$name.yaml"; failed=1

@@ -1,0 +1,18 @@
+parent SHA: 7145e8d6598ea0dbd5740b76b4ad50973ad9f75a
+executed on work laptop (WSL, 2026-11-29)
+command: bash scripts/test-harness.sh 2>&1 | grep -E "FAIL|bless"
+FAIL: build-all --bless writes a golden file per overlay gave exit 1, wanted 0: FAIL: overlay dev has no golden file at /tmp/harness test.cezS/golden-new/dev.yaml
+FAIL: overlay web has no golden file at /tmp/harness test.cezS/golden-new/web.yaml
+FAIL build-all
+FAIL: --bless did not write both golden files
+FAIL: build-all passes against the files it just blessed gave exit 1, wanted 0: FAIL: overlay dev has no golden file at /tmp/harness test.cezS/golden-new/dev.yaml
+FAIL: overlay web has no golden file at /tmp/harness test.cezS/golden-new/web.yaml
+FAIL build-all
+PASS: build-all without --bless still fails on a missing golden file (exit 1)
+FAIL: build-all refuses an unknown option gave exit 1, wanted 2: FAIL: overlay dev has no golden file at /tmp/harness test.cezS/golden-none/dev.yaml
+FAIL: overlay web has no golden file at /tmp/harness test.cezS/golden-none/web.yaml
+FAIL build-all
+PASS: build-all --bless is pending (not blessed) without the tools (exit 3)
+PASS: nothing was blessed without the tools
+FAIL test-harness: 4 failure(s)
+exit=0
