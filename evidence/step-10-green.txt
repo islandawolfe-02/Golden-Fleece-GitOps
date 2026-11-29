@@ -1,0 +1,17 @@
+parent SHA bfd5dd5 (main); branch feat/step-10-collector
+executed on work laptop (WSL, 2026-11-29)
+GREEN: run-tests.sh all
+PASS check-repo-hygiene
+PASS check-no-attribution
+PASS check-no-secrets
+PASS check-actions-pinned
+PASS check-lf
+PASS test-guards
+PASS test-policy
+PASS test-harness
+PASS check-bootstrap
+PASS test-bootstrap
+PASS test-netpol
+PASS test-components
+PASS test-grafana
+exit 0

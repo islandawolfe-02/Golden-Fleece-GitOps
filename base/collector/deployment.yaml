@@ -1,0 +1,75 @@
+# Collector: receives the action spans from game-api and pushes them to Loki (plan 7.1). One replica, stateless.
+# No namespace here: overlays/mac sets gf-observability.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: collector
+  labels:
+    app.kubernetes.io/name: collector
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: collector
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: collector  # the network policies select on this label
+        app.kubernetes.io/part-of: golden-fleece
+    spec:
+      automountServiceAccountToken: false  # no P5 pod talks to the Kubernetes API
+      securityContext:
+        runAsNonRoot: true
+        # TBD (blocked: services repo): the collector Containerfile does not exist yet. 10001 is a placeholder
+        # user id (a number, so runAsNonRoot can be checked); replace with the id the Containerfile sets.
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: collector
+          # Bootstrap placeholder digest (sha256 followed by 64 zeros), plan 3.5: the real digest is
+          # TBD (blocked: network), pending scan. check-no-placeholders (step 17) must pass before the root app is applied.
+          image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/collector@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          # Flags of the supplied collector.py. Without --loki it would run as a local mock, which is not Grafana
+          # evidence, so --loki is always set. GAP for the services plan: the Containerfile ENTRYPOINT and the
+          # owned flag that makes it listen on all interfaces (the supplied code binds 127.0.0.1 only, so a
+          # Service could not reach it). TBD (blocked: services repo): add that flag here once it exists.
+          args:
+            - --port
+            - "4319"
+            - --out
+            - /tmp/action-spans.jsonl  # read-only root filesystem: only /tmp is writable
+            - --loki
+            - http://loki.gf-observability.svc.cluster.local:3100
+          ports:
+            - name: http
+              containerPort: 4319
+          resources:
+            requests: {cpu: 10m, memory: 24Mi}  # plan 6: 8a estimate 0.03 to 0.05 GiB
+            limits: {cpu: 100m, memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          # /healthz is the supplied collector's own route and never calls Loki, so a Loki outage cannot make
+          # this pod NotReady.
+          startupProbe:
+            httpGet: {path: /healthz, port: 4319}
+            periodSeconds: 2
+            failureThreshold: 15
+          readinessProbe:
+            httpGet: {path: /healthz, port: 4319}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: 4319}
+            periodSeconds: 20
+            failureThreshold: 3
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 32Mi  # the local copy of the spans (action-spans.jsonl); Loki holds the evidence

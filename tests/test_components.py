@@ -151,6 +151,50 @@ class TestGrafana(unittest.TestCase):
         self.assertEqual([3000], [p["port"] for p in service["spec"]["ports"]])
 
 
+class TestCollector(unittest.TestCase):
+    def setUp(self):
+        self.deployment = only("collector", "Deployment")
+        self.pod = pod_spec(self.deployment)
+        self.container = self.pod["containers"][0]
+
+    def test_pod_is_labelled_for_the_network_policies_and_has_one_replica(self):
+        self.assertEqual(1, self.deployment["spec"]["replicas"])
+        self.assertEqual("collector", self.deployment["spec"]["template"]["metadata"]["labels"][NAME])
+
+    def test_probes_use_healthz_on_4319(self):
+        for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
+            with self.subTest(probe=probe):
+                http = self.container[probe]["httpGet"]
+                self.assertEqual(("/healthz", 4319), (http["path"], http["port"]))
+
+    def test_args_point_the_collector_at_the_cluster_loki_and_its_port(self):
+        # The supplied flags are --port, --out and --loki (collector.py). Without --loki it is a local mock, which is
+        # not Grafana evidence, so the Loki URL is the one thing this test must see.
+        args = self.container["args"]
+        self.assertEqual("http://loki.gf-observability.svc.cluster.local:3100", args[args.index("--loki") + 1])
+        self.assertEqual("4319", args[args.index("--port") + 1])
+
+    def test_spans_file_is_written_under_the_tmp_volume(self):
+        args = self.container["args"]
+        out = args[args.index("--out") + 1]
+        mounts = {m["mountPath"] for m in self.container["volumeMounts"]}
+        self.assertTrue(out.startswith("/tmp/") and "/tmp" in mounts, "read-only root: the file must go to the /tmp emptyDir")
+
+    def test_limits_match_the_memory_budget(self):
+        resources = self.container["resources"]
+        self.assertEqual({"cpu": "10m", "memory": "24Mi"}, resources["requests"])
+        self.assertEqual({"cpu": "100m", "memory": "64Mi"}, resources["limits"])
+
+    def test_image_is_pinned_by_digest_form_and_is_the_services_collector(self):
+        self.assertRegex(self.container["image"], r"golden-fleece-quest-services/collector@sha256:[0-9a-f]{64}$")
+
+    def test_service_is_cluster_ip_on_4319(self):
+        service = only("collector", "Service")
+        self.assertEqual("ClusterIP", service["spec"].get("type", "ClusterIP"))
+        self.assertEqual("collector", service["spec"]["selector"][NAME])
+        self.assertEqual([4319], [p["port"] for p in service["spec"]["ports"]])
+
+
 class TestWorkloadsMatchTheFlowData(unittest.TestCase):
     """Plan 1.3: a Deployment's label and ports must appear in tests/flows.yaml, so workloads and policies cannot drift."""
 
