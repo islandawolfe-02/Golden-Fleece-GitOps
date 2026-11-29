@@ -1,0 +1,12 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: p5
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+    - https://github.com/example/other-repo.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: gf-backend

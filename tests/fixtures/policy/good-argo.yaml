@@ -1,0 +1,87 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: p5-loki
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: p5
+  source:
+    repoURL: https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+    path: base/loki
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gf-observability
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: p5-root
+  namespace: argocd
+spec:
+  project: p5
+  source:
+    repoURL: https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+    path: base/loki
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: p5-image-updater
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: p5-platform
+  source:
+    repoURL: https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+    path: base/loki
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: p5
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: gf-backend
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: p5-platform
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: gf-backend
+  clusterResourceWhitelist:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition

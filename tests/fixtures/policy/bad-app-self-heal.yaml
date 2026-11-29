@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: p5-loki
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: p5
+  source:
+    repoURL: https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+    path: base/loki
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gf-observability
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: false
