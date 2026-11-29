@@ -71,10 +71,21 @@ else:
         # Honest pin: a real 40-character commit, or the TBD marker (a pin is never invented).
         if not is_commit and not (ref == "TBD" and "TBD (blocked: network)" in text):
             problems.append("the ?ref= must be a 40-character commit, or TBD with the text 'TBD (blocked: network)'")
-    patches = " ".join(str(p) for p in kust.get("patches") or [])
+    # Parse every patch: a victim counts only if SOME patch is a document with $patch: delete, kind Deployment
+    # and exactly that metadata.name (a name that only appears in another patch must not count).
+    deleted = set()
+    for entry in kust.get("patches") or []:
+        body = entry.get("patch") if isinstance(entry, dict) else entry
+        try:
+            documents = list(yaml.safe_load_all(str(body)))
+        except yaml.YAMLError:
+            documents = []
+        for patch_doc in documents:
+            if isinstance(patch_doc, dict) and patch_doc.get("$patch") == "delete" and patch_doc.get("kind") == "Deployment":
+                deleted.add((patch_doc.get("metadata") or {}).get("name"))
     for victim in ("argocd-dex-server", "argocd-notifications-controller", "argocd-applicationset-controller"):
-        if "$patch: delete" not in patches or victim not in patches:
-            problems.append("argocd/kustomization.yaml does not delete " + victim)
+        if victim not in deleted:
+            problems.append("argocd/kustomization.yaml does not delete Deployment " + victim)
 
 for message in problems:
     print("FAIL: " + message)

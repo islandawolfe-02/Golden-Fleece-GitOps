@@ -1,0 +1,11 @@
+# Good: empty documents (a leading and a doubled separator) are skipped, not rejected
+---
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: demo
+data:
+  a: b
+---
+# only a comment here
