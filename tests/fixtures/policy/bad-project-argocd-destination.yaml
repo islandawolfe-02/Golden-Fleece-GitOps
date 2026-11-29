@@ -1,0 +1,17 @@
+# Bad on purpose: project p5 may deploy into argocd, so a child app could rewrite Argo CD itself (step 5b)
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: p5
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: gf-backend
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap

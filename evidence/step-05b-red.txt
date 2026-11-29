@@ -1,0 +1,7 @@
+parent SHA 559aef1 (main); branch fix/step-05b-root-app-in-platform-project
+executed on work laptop (WSL, 2026-11-29)
+RED: two new fixtures (root app in project p5; AppProject p5 with an argocd destination) and the new rule is not written yet
+FAIL: app-destination--root-in-p5 gave exit 0 or did not name rule=app-destination (or crashed)
+FAIL: project-argocd-destination gave exit 0 or did not name rule=project-argocd-destination (or crashed)
+FAIL test-policy: 2 failure(s)
+test-policy exit 1

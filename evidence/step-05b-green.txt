@@ -1,0 +1,18 @@
+parent SHA 559aef1 (main); branch fix/step-05b-root-app-in-platform-project
+executed on work laptop (WSL, 2026-11-29)
+GREEN: new rule, projects.yaml, root-app.yaml, check-bootstrap and fixtures updated; run-tests.sh all
+PASS check-repo-hygiene
+PASS check-no-attribution
+PASS check-no-secrets
+PASS check-actions-pinned
+PASS check-lf
+PASS test-guards
+PASS test-policy
+PASS test-harness
+PASS check-bootstrap
+PASS test-bootstrap
+PASS test-netpol
+PASS test-components
+PASS test-grafana
+PASS test-egress
+run-tests exit 0

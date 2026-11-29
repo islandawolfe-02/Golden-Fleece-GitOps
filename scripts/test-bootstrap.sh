@@ -24,8 +24,13 @@ broken_copy extra-namespace namespaces.yaml 's/gf-egress/gf-extra/'
 expect_exit "a wrong namespace name is caught" 1 bash scripts/check-bootstrap.sh "$WORK/extra-namespace"
 broken_copy weak-psa namespaces.yaml 's/enforce: baseline/enforce: privileged/'
 expect_exit "a weak Pod Security label is caught" 1 bash scripts/check-bootstrap.sh "$WORK/weak-psa"
-broken_copy wrong-project root-app.yaml 's/project: p5$/project: default/'
+broken_copy wrong-project root-app.yaml 's/project: p5-platform/project: default/'
 expect_exit "a root app in the wrong project is caught" 1 bash scripts/check-bootstrap.sh "$WORK/wrong-project"
+broken_copy root-in-p5 root-app.yaml 's/project: p5-platform/project: p5/'
+expect_exit "the root app back in project p5 (step 5b) is caught" 1 bash scripts/check-bootstrap.sh "$WORK/root-in-p5"
+# Put argocd into project p5's destinations (replace its last gf-* destination, so the list stays five long).
+broken_copy p5-argocd projects.yaml 's/namespace: gf-observability}/namespace: argocd}/'
+expect_exit "project p5 allowed to target argocd (step 5b) is caught" 1 bash scripts/check-bootstrap.sh "$WORK/p5-argocd"
 broken_copy unpinned argocd/kustomization.yaml 's/?ref=[^ ]*/?ref=stable/'
 expect_exit "an unpinned Argo CD base is caught" 1 bash scripts/check-bootstrap.sh "$WORK/unpinned"
 broken_copy untrimmed argocd/kustomization.yaml 's/argocd-dex-server/argocd-dex-other/g'
