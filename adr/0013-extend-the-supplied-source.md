@@ -8,7 +8,7 @@
 The supplied package (`week5-package-facts.md`) is a working single-process game with one hard-coded 3x3 board, a compiled release label, a Containerfile that expects a host-side
 `dotnet publish`, tag-only base images with no arm64 statement, and a Python collector with no container recipe. The owner's plan needs a stored 7x7 board, one image built once and promoted, arm64 images for the Mac, and
 Grafana evidence for a request id. The owner decided (2026-11-28) that there is **no separate baseline-evidence milestone**: the supplied source is the starting point, and each owned change needs a test that fails before and passes after.
-Supplied code is copied into `Golden-Fleece-Quest-Services`, never edited in place (CLAUDE.md); each owned change is a small, listed commit.
+Supplied code is copied into `Golden-Fleece-Quest-Services`, never edited in place (project rule); each owned change is a small, listed commit.
 
 ## Decisions proposed (four, independent; the owner may take each separately)
 

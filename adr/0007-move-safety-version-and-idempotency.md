@@ -65,4 +65,4 @@ The owner accepted the recommendations of services plan Q8 on 2026-11-28:
 - The error code for a reused key with another body or another session stays **`IDEMPOTENCY_KEY_REUSED`** (422).
 - A replayed response carries the header **`Idempotent-Replayed: true`** (a widely used convention, not a standard).
 - Key retention stays **24 hours**; an older key behaves like a new key and its row is deleted on the next write.
-Details and tests: [golden-fleece-quest-services.md](../golden-fleece-quest-services.md) sections 3.2, 3.3, 4 (M4) and step 10.
+Details and tests: golden-fleece-quest-services.md (planning notes, not in this repo) sections 3.2, 3.3, 4 (M4) and step 10.

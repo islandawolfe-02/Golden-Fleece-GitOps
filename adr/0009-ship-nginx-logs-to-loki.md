@@ -57,7 +57,7 @@ The decision above is unchanged. This addendum records how the "shipper crash ma
 - **Decision rule (measured, not guessed).** On the Mac, kill the `log-shipper` container and time the NotReady window of the pod. If it is longer than **10 seconds** (proposed threshold, owner to confirm), switch to option 6: a separate Fluent Bit Deployment fed by NGINX `access_log syslog:server=...` over UDP. UDP is fire-and-forget, so NGINX never blocks and a shipper crash cannot affect the game. Cost: one more pod, an image built in the app repo (the renderer needs `ghcr.io/<repo>/<component>`), and lines can drop under load. Keep the timing output as failure evidence either way.
 - **Option to evaluate on the Mac: Kubernetes native sidecars** (an init container with `restartPolicy: Always`). Whether the minikube Kubernetes version supports it, and how pod readiness behaves when such a container restarts, is **verify** (needs the Mac's `kubectl version`); no claim is made here. If it removes the coupling it may replace the plain sidecar without changing the rest of this ADR. It would be another renderer feature.
 
-## Addendum 2026-11-28 (second): per-pod outage thresholds and read-only log mount (Proposed; owner is choosing)
+## Addendum 2026-11-28 (second): per-pod outage thresholds and read-only log mount (accepted by the owner, 2026-11-28)
 This replaces the single 10 s threshold of the first addendum **only if the owner accepts it**. Until then the 10 s rule above stands. The owner asked for something better than 10 s.
 
 **Why one number is wrong.** The cost of a shipper crash depends on which pod it is in:
