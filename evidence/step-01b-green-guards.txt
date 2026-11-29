@@ -1,0 +1,132 @@
+parent SHA: 4ed90f8 (main); tree = commit a720e53 on fix/step-01b-guard-pipelines-and-evidence-allowlist (first 1b commit only)
+executed on work laptop (WSL, 2026-11-29)
+command: bash scripts/run-tests.sh all
+PASS: .gitattributes forces eol=lf
+PASS: local git identity is the owner's noreply identity
+PASS: no git remote
+PASS: .gitignore has *.key
+PASS: .gitignore has *.pem
+PASS: .gitignore has *.crt
+PASS: .gitignore has updater-key*
+PASS: .gitignore has kubeconfig*
+PASS: evidence/ is not ignored
+PASS check-repo-hygiene
+PASS check-no-attribution
+PASS check-no-secrets
+PASS check-actions-pinned
+PASS check-lf
+PASS: attribution (co-author line) rejects its bad fixture
+PASS: attribution (generated-with line) rejects its bad fixture
+PASS: attribution (tracked file) rejects its bad fixture
+PASS: secrets (Secret manifest) rejects its bad fixture
+PASS: secrets (private key block) rejects its bad fixture
+PASS: secrets (ghp_ token) rejects its bad fixture
+PASS: secrets (github_pat_ token) rejects its bad fixture
+PASS: secrets (stringData) rejects its bad fixture
+PASS: actions pinned (@v4) rejects its bad fixture
+PASS: actions pinned (docker://tag) rejects its bad fixture
+PASS: actions pinned (quoted SHA) accepted
+PASS: LF (CRLF file) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-kind) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-key) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-ghp) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-pat) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-stringdata) rejects its bad fixture
+PASS: check-lf in a spaced folder (crlf) rejects its bad fixture
+PASS: check-actions-pinned in a spaced folder (unpinned) rejects its bad fixture
+PASS: check-actions-pinned in a spaced folder (unpinned-docker) rejects its bad fixture
+PASS: check-no-attribution in a spaced folder (attribution-files) rejects its bad fixture
+PASS: policy checker rejects a bad fixture in a spaced folder
+PASS: policy checker (good.yaml in a spaced folder) accepted
+PASS: policy checker rejects app-destination in a spaced folder
+PASS: policy checker rejects app-destination in a spaced folder
+PASS: policy checker rejects app-finalizer in a spaced folder
+PASS: policy checker rejects app-project in a spaced folder
+PASS: policy checker rejects app-prune in a spaced folder
+PASS: policy checker rejects app-self-heal in a spaced folder
+PASS: policy checker rejects app-source-repo in a spaced folder
+PASS: policy checker rejects app-sync-wave in a spaced folder
+PASS: policy checker rejects project-cluster-whitelist in a spaced folder
+PASS: policy checker rejects project-secret in a spaced folder
+PASS: policy checker rejects project-secret in a spaced folder
+PASS: policy checker rejects project-source-repos in a spaced folder
+PASS: policy checker rejects unknown-kind in a spaced folder
+PASS: policy checker rejects unknown-kind in a spaced folder
+PASS: policy checker rejects malformed-item in a spaced folder
+PASS: policy checker rejects malformed-item in a spaced folder
+PASS: policy checker rejects unsupported-kind in a spaced folder
+PASS: policy checker (good-argo.yaml in a spaced folder) accepted
+PASS: check-no-secrets scans an unlisted evidence file rejects its bad fixture
+PASS: check-no-secrets accepts an allowlisted evidence file that is unchanged accepted
+PASS: check-no-secrets scans a NEW evidence file next to an allowlisted one rejects its bad fixture
+PASS: check-no-secrets scans an allowlisted evidence file whose content changed rejects its bad fixture
+PASS: check-lf scans an unlisted evidence file rejects its bad fixture
+PASS: check-lf accepts an allowlisted evidence file that is unchanged accepted
+PASS: check-lf scans a NEW evidence file next to an allowlisted one rejects its bad fixture
+PASS: check-lf scans an allowlisted evidence file whose content changed rejects its bad fixture
+PASS: check-no-attribution scans an unlisted evidence file rejects its bad fixture
+PASS: check-no-attribution accepts an allowlisted evidence file that is unchanged accepted
+PASS: check-no-attribution scans a NEW evidence file next to an allowlisted one rejects its bad fixture
+PASS: check-no-attribution scans an allowlisted evidence file whose content changed rejects its bad fixture
+PASS: secrets: a token appended to an allowlisted file is caught (exit 1)
+PASS: attribution guard exits 2 when git fails (exit 2)
+PASS: check-no-secrets exits 2 when find cannot read a folder (exit 2)
+PASS: check-lf exits 2 when find cannot read a folder (exit 2)
+PASS: check-no-attribution exits 2 when find cannot read a folder (exit 2)
+PASS: secrets guard still prunes tests/fixtures when the root contains [ab] accepted
+PASS test-guards
+PASS: app-destination--argocd-child rejected
+PASS: app-destination rejected
+PASS: app-finalizer rejected
+PASS: app-project rejected
+PASS: app-prune rejected
+PASS: app-self-heal rejected
+PASS: app-source-repo rejected
+PASS: app-sync-wave rejected
+PASS: emptydir-size-limit rejected
+PASS: host-network--cronjob rejected
+PASS: host-network--list rejected
+PASS: host-network--pod rejected
+PASS: host-network--replicaset rejected
+PASS: host-network rejected
+PASS: host-path rejected
+PASS: image-digest rejected
+PASS: log-shipper-readonly rejected
+PASS: malformed-item--no-kind rejected
+PASS: malformed-item rejected
+PASS: name-label rejected
+PASS: privileged rejected
+PASS: probes rejected
+PASS: project-cluster-whitelist rejected
+PASS: project-secret--cluster rejected
+PASS: project-secret--namespace rejected
+PASS: project-source-repos rejected
+PASS: recreate-with-pvc rejected
+PASS: resources-cpu-request rejected
+PASS: resources rejected
+PASS: security-context--container-root rejected
+PASS: security-context--container-seccomp rejected
+PASS: security-context rejected
+PASS: service-account-token--empty-spec rejected
+PASS: service-account-token rejected
+PASS: service-type rejected
+PASS: unknown-kind--rollout rejected
+PASS: unknown-kind rejected
+PASS: unsupported-kind rejected
+PASS: good-argo.yaml accepted
+PASS: good-null-security-key.yaml accepted
+PASS: good.yaml accepted
+PASS: a folder with no manifests exits 2
+PASS test-policy
+PASS: install-tools refuses a wrong checksum (exit 1)
+PASS: nothing was unpacked after the refusal
+PASS: install-tools accepts the right checksum (exit 0)
+PASS: the tool was installed
+PASS: install-tools reports a TBD checksum as pending, not installed (exit 3)
+PASS: install-tools refuses a platform missing from the lock (exit 1)
+PASS: build-all fails with no overlay (exit 1)
+PASS: build-all is pending (not passed) without the tools (exit 3)
+PASS: golden: only a digest differs, so it passes (exit 0)
+PASS: golden: a non-digest line differs, so it fails (exit 1)
+PASS test-harness
+exit=0

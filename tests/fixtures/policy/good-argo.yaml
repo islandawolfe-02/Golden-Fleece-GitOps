@@ -70,6 +70,9 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: gf-backend
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
@@ -85,3 +88,21 @@ spec:
   clusterResourceWhitelist:
     - group: apiextensions.k8s.io
       kind: CustomResourceDefinition
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: p5
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: gf-backend
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: Secret

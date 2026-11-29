@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
+# No -ignore-missing-schemas on purpose: a kind with no schema must fail, not pass unchecked
+# (CRD kinds need their schema supplied with -schema-location when an overlay renders one).
 # Renders every overlay with kustomize, checks it with kubeconform and compares it with its golden file.
 # Exit 0 all good, 1 a failure (including no overlay at all), 3 pending (the tools are not installed yet).
-# OVERLAYS_DIR is a test seam.
+# OVERLAYS_DIR, GOLDEN_DIR and TOOLS_DIR are test seams.
 set -u
 cd "$(dirname "$0")/.."
 OVERLAYS="${OVERLAYS_DIR:-overlays}"
-GOLDEN=tests/golden
-TOOLS=.tools
+GOLDEN="${GOLDEN_DIR:-tests/golden}"
+TOOLS="${TOOLS_DIR:-.tools}"
 EXIT_PENDING=3
 
 shopt -s nullglob
@@ -18,8 +20,13 @@ overlay_files=("$OVERLAYS"/*/kustomization.yaml)
 failed=0
 for file in "${overlay_files[@]}"; do
   dir=$(dirname "$file"); name=$(basename "$dir"); out=$(mktemp)
-  if "$TOOLS/kustomize" build "$dir" > "$out" && "$TOOLS/kubeconform" -strict -ignore-missing-schemas -summary < "$out"; then
-    if [ -f "$GOLDEN/$name.yaml" ]; then bash scripts/golden-diff.sh "$GOLDEN/$name.yaml" "$out" || failed=1; fi
+  if "$TOOLS/kustomize" build "$dir" > "$out" && "$TOOLS/kubeconform" -strict -summary < "$out"; then
+    # A missing golden file is a failure: comparing against nothing would pass vacuously.
+    if [ -f "$GOLDEN/$name.yaml" ]; then
+      bash scripts/golden-diff.sh "$GOLDEN/$name.yaml" "$out" || failed=1
+    else
+      echo "FAIL: overlay $name has no golden file at $GOLDEN/$name.yaml"; failed=1
+    fi
   else
     echo "FAIL: overlay $name did not render or validate"; failed=1
   fi

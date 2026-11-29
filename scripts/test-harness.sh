@@ -41,6 +41,18 @@ if [ ! -x .tools/kustomize ]; then
   expect_exit "build-all is pending (not passed) without the tools" 3 env OVERLAYS_DIR="$WORK/one" bash scripts/build-all.sh
 fi
 
+# build-all with stub tools (TOOLS_DIR and GOLDEN_DIR seams): it must not pass without a golden file,
+# and it must not tell kubeconform to ignore missing schemas (that lets an unknown kind pass unchecked).
+mkdir -p "$WORK/stub" "$WORK/two/dev" "$WORK/golden-empty" "$WORK/golden-ok"
+echo "resources: []" > "$WORK/two/dev/kustomization.yaml"
+printf '#!/bin/sh\necho "kind: ConfigMap"\n' > "$WORK/stub/kustomize"
+printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = "-ignore-missing-schemas" ] && { echo "forbidden flag"; exit 9; }; done\ncat >/dev/null\n' > "$WORK/stub/kubeconform"
+chmod +x "$WORK/stub/kustomize" "$WORK/stub/kubeconform"
+echo "kind: ConfigMap" > "$WORK/golden-ok/dev.yaml"
+stub_build() { env TOOLS_DIR="$WORK/stub" OVERLAYS_DIR="$WORK/two" GOLDEN_DIR="$1" bash scripts/build-all.sh; }
+expect_exit "build-all fails when an overlay has no golden file" 1 stub_build "$WORK/golden-empty"
+expect_exit "build-all passes with a golden file and no ignore-missing-schemas flag" 0 stub_build "$WORK/golden-ok"
+
 expect_exit "golden: only a digest differs, so it passes" 0 bash scripts/golden-diff.sh "$SAMPLES/demo.yaml" "$SAMPLES/demo-new-digest.yaml"
 expect_exit "golden: a non-digest line differs, so it fails" 1 bash scripts/golden-diff.sh "$SAMPLES/demo.yaml" "$SAMPLES/demo-other-line.yaml"
 
