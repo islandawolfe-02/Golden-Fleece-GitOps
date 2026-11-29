@@ -1,0 +1,23 @@
+parent SHA: 702f58e (main after step 1b); branch feat/step-05-bootstrap-manifests; tests written, bootstrap/ does not exist yet
+executed on work laptop (WSL, 2026-11-29)
+=== bash scripts/check-bootstrap.sh
+check-bootstrap: no such folder: bootstrap
+exit=2
+=== bash scripts/test-bootstrap.sh
+FAIL: the real bootstrap folder passes gave exit 2, wanted 0
+cp: cannot stat 'bootstrap/.': No such file or directory
+PASS: a wrong namespace name is caught (exit 1)
+cp: cannot stat 'bootstrap/.': No such file or directory
+PASS: a weak Pod Security label is caught (exit 1)
+cp: cannot stat 'bootstrap/.': No such file or directory
+PASS: a root app in the wrong project is caught (exit 1)
+cp: cannot stat 'bootstrap/.': No such file or directory
+PASS: an unpinned Argo CD base is caught (exit 1)
+cp: cannot stat 'bootstrap/.': No such file or directory
+PASS: a missing dex deletion is caught (exit 1)
+PASS: a missing folder exits 2 (exit 2)
+FAIL test-bootstrap: 1 failure(s)
+exit=1
+=== python3 scripts/policy_check.py bootstrap/
+policy_check: no such path: bootstrap/
+exit=2

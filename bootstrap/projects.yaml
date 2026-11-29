@@ -1,0 +1,57 @@
+# The two Argo CD projects (plan 1.2, ADR 0011). Applied by hand once, with the namespaces.
+# An Application may name only these two projects; the policy checker (app-project rule) enforces it in CI,
+# because Argo itself would let a child name another project and escape these limits.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: p5
+  namespace: argocd
+spec:
+  description: The game. Namespaced kinds only; no cluster-scoped kind and never a Secret.
+  # One repo only: a typo or a stolen link cannot make Argo read someone else's manifests.
+  sourceRepos:
+    - https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+  # The five P5 namespaces, plus argocd so the root app can create the child Applications there.
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: gf-frontend}
+    - {server: https://kubernetes.default.svc, namespace: gf-backend}
+    - {server: https://kubernetes.default.svc, namespace: gf-egress}
+    - {server: https://kubernetes.default.svc, namespace: gf-external}
+    - {server: https://kubernetes.default.svc, namespace: gf-observability}
+    - {server: https://kubernetes.default.svc, namespace: argocd}
+  # Allow-list, not block-list: without it Argo allows every namespaced kind, Secrets included.
+  # A kind is added here only by a reviewed change.
+  namespaceResourceWhitelist:
+    - {group: "", kind: ConfigMap}
+    - {group: "", kind: Service}
+    - {group: "", kind: ServiceAccount}
+    - {group: "", kind: PersistentVolumeClaim}
+    - {group: apps, kind: Deployment}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {group: argoproj.io, kind: Application}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: p5-platform
+  namespace: argocd
+spec:
+  description: "The Image Updater only (the one place allowed to carry cluster-scoped kinds)."
+  sourceRepos:
+    - https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: argocd}
+  # TBD (blocked: network): the exact lists must be read from the pinned Image Updater manifest.
+  # Expected from the plan: its CRD, ClusterRole and ClusterRoleBinding (cluster-scoped), and Role, RoleBinding,
+  # ServiceAccount, Deployment, ConfigMap, Service (namespaced). Check them when the manifest is pinned (step 11).
+  clusterResourceWhitelist:
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRole}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding}
+  namespaceResourceWhitelist:
+    - {group: "", kind: ConfigMap}
+    - {group: "", kind: Service}
+    - {group: "", kind: ServiceAccount}
+    - {group: apps, kind: Deployment}
+    - {group: rbac.authorization.k8s.io, kind: Role}
+    - {group: rbac.authorization.k8s.io, kind: RoleBinding}
