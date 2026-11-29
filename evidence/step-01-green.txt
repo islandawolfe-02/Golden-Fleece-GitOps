@@ -1,0 +1,27 @@
+parent SHA: 3b02761 (main after step 0); executed on work laptop (WSL, 2026-11-29); tree = step commit
+$ bash scripts/run-tests.sh all
+PASS: .gitattributes forces eol=lf
+PASS: local git identity is the owner's noreply identity
+PASS: no git remote
+PASS: .gitignore has *.key
+PASS: .gitignore has *.pem
+PASS: .gitignore has *.crt
+PASS: .gitignore has updater-key*
+PASS: .gitignore has kubeconfig*
+PASS: evidence/ is not ignored
+PASS check-repo-hygiene
+PASS check-no-attribution
+PASS check-no-secrets
+PASS check-actions-pinned
+PASS check-lf
+PASS: attribution (Co-Authored-By) rejects its bad fixture
+PASS: attribution (Generated with) rejects its bad fixture
+PASS: secrets (kind: Secret) rejects its bad fixture
+PASS: secrets (private key block) rejects its bad fixture
+PASS: secrets (ghp_ token) rejects its bad fixture
+PASS: secrets (github_pat_ token) rejects its bad fixture
+PASS: secrets (stringData) rejects its bad fixture
+PASS: actions pinned (@v4) rejects its bad fixture
+PASS: LF (CRLF file) rejects its bad fixture
+PASS test-guards
+exit: 0
