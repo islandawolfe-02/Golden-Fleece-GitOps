@@ -1,0 +1,81 @@
+# Loki, one replica, single binary, data on the PVC loki-data (plan 2 and 7.3, GQ8 = B). No namespace here:
+# overlays/mac sets gf-observability.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loki
+  labels:
+    app.kubernetes.io/name: loki
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate  # a PVC rule: the old pod must stop before the new one mounts the volume
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: loki
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: loki  # the network policies select on this label
+        app.kubernetes.io/part-of: golden-fleece
+    spec:
+      automountServiceAccountToken: false  # no P5 pod talks to the Kubernetes API
+      securityContext:
+        runAsNonRoot: true
+        # TBD (blocked: network): 10001 is the user of the upstream Loki image as remembered, not read from the
+        # pinned image. Verify before the first Mac run; a wrong value shows as "permission denied" on /loki.
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001  # makes the mounted volume writable by that group
+        fsGroupChangePolicy: OnRootMismatch  # do not re-own the whole volume on every restart
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: loki
+          # Bootstrap placeholder digest (sha256 followed by 64 zeros), plan 3.5: the real digest is
+          # TBD (blocked: network), pending scan. check-no-placeholders (step 17) must pass before the root app is applied.
+          image: docker.io/grafana/loki@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          args:
+            - -config.file=/etc/loki/loki.yaml
+          ports:
+            - name: http
+              containerPort: 3100
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}  # plan 6: 8a estimate 0.15 to 0.3 GiB
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true  # Loki writes only to /loki (PVC) and /tmp (emptyDir)
+            capabilities:
+              drop: [ALL]
+          # /ready is Loki's own readiness endpoint (verify at the pinned version). It answers 503 for a short
+          # while after start, so the startup probe is generous and liveness only begins after it passes.
+          startupProbe:
+            httpGet: {path: /ready, port: 3100}
+            periodSeconds: 5
+            failureThreshold: 30
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet: {path: /ready, port: 3100}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: {path: /ready, port: 3100}
+            periodSeconds: 20
+            failureThreshold: 5
+            timeoutSeconds: 3
+          volumeMounts:
+            - {name: config, mountPath: /etc/loki, readOnly: true}
+            - {name: data, mountPath: /loki}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap:
+            name: loki-config  # generated in kustomization.yaml; the content hash is added to the name
+        - name: data
+          persistentVolumeClaim:
+            claimName: loki-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
