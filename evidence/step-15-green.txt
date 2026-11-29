@@ -1,0 +1,49 @@
+parent SHA aa16f8e (main); branch feat/step-15-game-api
+executed on work laptop (WSL, 2026-11-29)
+GREEN: base/game-api added; component tests, then run-tests all
+----------------------------------------------------------------------
+Ran 70 tests in 4.217s
+
+OK
+PASS: policy_check accepts base/egress-gateway (exit 0)
+PASS: policy_check accepts base/egress-gateway from a spaced folder (exit 0)
+PASS: policy_check accepts base/game-api (exit 0)
+PASS: policy_check accepts base/game-api from a spaced folder (exit 0)
+PASS: policy_check accepts base/grafana (exit 0)
+PASS: policy_check accepts base/grafana from a spaced folder (exit 0)
+PASS: policy_check accepts base/hint (exit 0)
+PASS: policy_check accepts base/hint from a spaced folder (exit 0)
+PASS: policy_check accepts base/loki (exit 0)
+PASS: policy_check accepts base/loki from a spaced folder (exit 0)
+PASS: policy_check accepts base/model (exit 0)
+PASS: policy_check accepts base/model from a spaced folder (exit 0)
+PASS: policy_check accepts base/session-store (exit 0)
+PASS: policy_check accepts base/session-store from a spaced folder (exit 0)
+PASS test-components
+PASS: the real grafana folder passes (exit 0)
+PASS: a datasource uid other than academy-loki is caught (exit 1)
+PASS: a datasource that is not the cluster Loki URL is caught (exit 1)
+PASS: a panel query without the request_id filter is caught (exit 1)
+PASS: a dashboard that is not valid JSON is caught (exit 1)
+PASS: an edited supplied dashboard is caught by its SHA-256 (exit 1)
+PASS: a folder with no provisioning is caught (exit 1)
+PASS: a missing folder exits 2 (exit 2)
+PASS test-grafana
+PASS: the real egress-gateway folder passes (exit 0)
+PASS: a second proxied route is caught (exit 1)
+PASS: a read timeout of 400 ms (not below) is caught (exit 1)
+PASS: a read timeout in seconds above 400 ms is caught (exit 1)
+PASS: retries turned on are caught (exit 1)
+PASS: a default that is not 403 is caught (exit 1)
+PASS: a route with no rate limit is caught (exit 1)
+PASS: no request size limit is caught (exit 1)
+PASS: a log line without the request id is caught (exit 1)
+PASS: a log shipper mounting the log volume read-write is caught (exit 1)
+PASS: a shipper with no memory buffer cap is caught (exit 1)
+PASS: a shipper that retries forever is caught (exit 1)
+PASS: a Loki label per request id is caught (exit 1)
+PASS: a folder with no config is caught (exit 1)
+PASS: a missing folder exits 2 (exit 2)
+PASS test-egress
+exit 0
+run-tests all exit 0
