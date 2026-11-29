@@ -15,6 +15,12 @@ import yaml
 WORKLOAD_KINDS = ("Deployment", "StatefulSet", "DaemonSet", "Job", "ReplicaSet", "CronJob", "Pod")
 # Pod-bearing kinds this checker cannot read: rejected, because skipping them would pass them silently.
 UNSUPPORTED_KINDS = ("ReplicationController", "PodTemplate")
+# Kinds this repo uses that have no rule of their own. Any kind not on one of the three lists is rejected
+# (rule=unknown-kind): a typo such as "Deployement" would otherwise skip every rule and pass.
+# Add a kind here on purpose when a step really needs it (Secret is deliberately absent: made by hand, never in Git).
+PASSIVE_KINDS = ("ConfigMap", "Namespace", "PersistentVolumeClaim", "NetworkPolicy", "ServiceAccount",
+                 "Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding", "CustomResourceDefinition", "Kustomization")
+CHECKED_NON_WORKLOAD_KINDS = ("Service", "Application", "AppProject")
 # Where the pod spec lives. Most kinds nest it under spec.template.spec.
 POD_SPEC_PATHS = {
     "Pod": ("spec",),
@@ -56,7 +62,9 @@ def pod_spec(doc):
 
 def effective(container_context, pod_context, key):
     # Kubernetes applies the container's value when the key is present there, else the pod's.
-    return container_context[key] if key in container_context else pod_context.get(key)
+    # A key set to null (key: with no value) counts as unset, so the pod value applies.
+    value = container_context.get(key)
+    return value if value is not None else pod_context.get(key)
 
 
 def regular_containers(doc):
@@ -302,14 +310,24 @@ def rules_for(kind):
     return {}
 
 
+def check_list_item(path, item):
+    # An item that is not a mapping with a kind cannot be checked, and skipping it would pass it silently.
+    if not isinstance(item, dict) or "kind" not in item:
+        return ["%s: -/-: rule=malformed-item: a List item must be a mapping with a kind" % path]
+    return check_document(path, item)
+
+
 def check_document(path, doc):
     if not isinstance(doc, dict) or "kind" not in doc:
         return []
     name = (doc.get("metadata") or {}).get("name", "?")
     if doc["kind"] == "List":  # a List is only a wrapper: check every item in it
-        return [line for item in doc.get("items") or [] for line in check_document(path, item)]
+        return [line for item in doc.get("items") or [] for line in check_list_item(path, item)]
     if doc["kind"] in UNSUPPORTED_KINDS:
         return ["%s: %s/%s: rule=unsupported-kind: this checker cannot read a %s; use a Deployment, StatefulSet, DaemonSet, Job, CronJob, ReplicaSet or Pod"
+                % (path, doc["kind"], name, doc["kind"])]
+    if doc["kind"] not in WORKLOAD_KINDS + CHECKED_NON_WORKLOAD_KINDS + PASSIVE_KINDS:
+        return ["%s: %s/%s: rule=unknown-kind: kind '%s' is not on the list of kinds this repo uses (see PASSIVE_KINDS)"
                 % (path, doc["kind"], name, doc["kind"])]
     lines = []
     for rule_id, rule in rules_for(doc["kind"]).items():

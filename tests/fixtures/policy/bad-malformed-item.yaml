@@ -1,0 +1,5 @@
+# Bad on purpose: a List item that is not a mapping would be skipped silently
+apiVersion: v1
+kind: List
+items:
+  - just a string
