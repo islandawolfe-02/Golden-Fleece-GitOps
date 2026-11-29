@@ -1,0 +1,15 @@
+parent SHA f226b16 (ci/step-19-workflows-and-scans)
+executed on work laptop (WSL, 2026-11-29)
+RED: no workflows, no scripts
+$ bash /mnt/c/tmp/r19.sh
+AssertionError: [] is not true
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.079s
+
+FAILED (failures=9, errors=11)
+FAIL: ci unit tests gave exit 1, wanted 0
+PASS: actions are pinned to 40-character SHAs (exit 0)
+FAIL: check-action-shas-real gave exit 127
+FAIL test-ci: 2 failure(s)
+EXIT: 1
