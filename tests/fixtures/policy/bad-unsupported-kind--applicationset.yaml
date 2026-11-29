@@ -1,0 +1,8 @@
+# Bad on purpose: no ApplicationSet is planned (ADR 0011), and none of the Argo rules would check what it generates
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: p5-all
+  namespace: argocd
+spec:
+  generators: []

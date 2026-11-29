@@ -14,7 +14,14 @@ import yaml
 
 WORKLOAD_KINDS = ("Deployment", "StatefulSet", "DaemonSet", "Job", "ReplicaSet", "CronJob", "Pod")
 # Pod-bearing kinds this checker cannot read: rejected, because skipping them would pass them silently.
-UNSUPPORTED_KINDS = ("ReplicationController", "PodTemplate")
+# ApplicationSet is here because none is planned (ADR 0011) and none of the Argo rules would check what it generates.
+UNSUPPORTED_KINDS = ("ReplicationController", "PodTemplate", "ApplicationSet")
+# Kinds this repo uses that have no rule of their own. Any kind not on one of the three lists is rejected
+# (rule=unknown-kind): a typo such as "Deployement" would otherwise skip every rule and pass.
+# Add a kind here on purpose when a step really needs it (Secret is deliberately absent: made by hand, never in Git).
+PASSIVE_KINDS = ("ConfigMap", "Namespace", "PersistentVolumeClaim", "NetworkPolicy", "ServiceAccount",
+                 "Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding", "CustomResourceDefinition", "Kustomization")
+CHECKED_NON_WORKLOAD_KINDS = ("Service", "Application", "AppProject")
 # Where the pod spec lives. Most kinds nest it under spec.template.spec.
 POD_SPEC_PATHS = {
     "Pod": ("spec",),
@@ -31,6 +38,8 @@ ARGO_NAMESPACE = "argocd"
 PLATFORM_PROJECT = "p5-platform"
 ALLOWED_PROJECTS = ("p5", PLATFORM_PROJECT)
 ROOT_APP_NAME = "p5-root"
+IN_CLUSTER_SERVER = "https://kubernetes.default.svc"  # the only cluster Argo may deploy to
+IN_CLUSTER_NAME = "in-cluster"
 SYNC_WAVE_KEY = "argocd.argoproj.io/sync-wave"
 # The one repo Argo may read (owner's noreply account; a ".git" suffix is ignored when comparing).
 THIS_REPO_URL = "https://github.com/islandawolfe-02/Golden-Fleece-GitOps"
@@ -56,7 +65,9 @@ def pod_spec(doc):
 
 def effective(container_context, pod_context, key):
     # Kubernetes applies the container's value when the key is present there, else the pod's.
-    return container_context[key] if key in container_context else pod_context.get(key)
+    # A key set to null (key: with no value) counts as unset, so the pod value applies.
+    value = container_context.get(key)
+    return value if value is not None else pod_context.get(key)
 
 
 def regular_containers(doc):
@@ -184,10 +195,16 @@ def rule_app_destination(doc):
     allowed = list(P5_NAMESPACES)
     if metadata_of(doc).get("name") == ROOT_APP_NAME or spec_of(doc).get("project") == PLATFORM_PROJECT:
         allowed.append(ARGO_NAMESPACE)
-    namespace = (spec_of(doc).get("destination") or {}).get("namespace")
-    if namespace not in allowed:
-        return ["destination namespace '%s' is not one of %s" % (namespace, ", ".join(allowed))]
-    return []
+    destination = spec_of(doc).get("destination") or {}
+    messages = []
+    if destination.get("namespace") not in allowed:
+        messages.append("destination namespace '%s' is not one of %s" % (destination.get("namespace"), ", ".join(allowed)))
+    # The cluster is named either by server or by name, never both; anything else is another cluster.
+    server, name = destination.get("server"), destination.get("name")
+    in_cluster = (server == IN_CLUSTER_SERVER and name is None) or (server is None and name == IN_CLUSTER_NAME)
+    if not in_cluster:
+        messages.append("destination must be server %s or name %s (server=%s, name=%s)" % (IN_CLUSTER_SERVER, IN_CLUSTER_NAME, server, name))
+    return messages
 
 
 def app_sources(doc):
@@ -247,6 +264,18 @@ def rule_project_secret(doc):
             for w in whitelists if w.get("kind") in ("Secret", "*")]
 
 
+def rule_project_namespace_whitelist(doc):
+    # With no whitelist Argo allows every namespaced kind, Secrets included. Either list the kinds, or
+    # blacklist Secret (group "") explicitly.
+    spec = spec_of(doc)
+    if spec.get("namespaceResourceWhitelist"):
+        return []
+    for entry in spec.get("namespaceResourceBlacklist") or []:
+        if isinstance(entry, dict) and entry.get("kind") == "Secret" and (entry.get("group") or "") == "":
+            return []
+    return ["no namespaceResourceWhitelist (and no Secret blacklist): every namespaced kind, Secrets too, would be allowed"]
+
+
 def rule_project_source_repos(doc):
     repos = spec_of(doc).get("sourceRepos") or []
     if len(repos) != 1 or not same_repo(repos[0]):
@@ -286,6 +315,7 @@ APPLICATION_RULES = {
 APPPROJECT_RULES = {
     "project-cluster-whitelist": rule_project_cluster_whitelist,
     "project-secret": rule_project_secret,
+    "project-namespace-whitelist": rule_project_namespace_whitelist,
     "project-source-repos": rule_project_source_repos,
 }
 
@@ -302,14 +332,24 @@ def rules_for(kind):
     return {}
 
 
+def check_list_item(path, item):
+    # An item that is not a mapping with a kind cannot be checked, and skipping it would pass it silently.
+    if not isinstance(item, dict) or "kind" not in item:
+        return ["%s: -/-: rule=malformed-item: a List item must be a mapping with a kind" % path]
+    return check_document(path, item)
+
+
 def check_document(path, doc):
     if not isinstance(doc, dict) or "kind" not in doc:
         return []
     name = (doc.get("metadata") or {}).get("name", "?")
     if doc["kind"] == "List":  # a List is only a wrapper: check every item in it
-        return [line for item in doc.get("items") or [] for line in check_document(path, item)]
+        return [line for item in doc.get("items") or [] for line in check_list_item(path, item)]
     if doc["kind"] in UNSUPPORTED_KINDS:
-        return ["%s: %s/%s: rule=unsupported-kind: this checker cannot read a %s; use a Deployment, StatefulSet, DaemonSet, Job, CronJob, ReplicaSet or Pod"
+        return ["%s: %s/%s: rule=unsupported-kind: %s is not supported (an ApplicationSet is not planned; a pod-bearing kind must be a Deployment, StatefulSet, DaemonSet, Job, CronJob, ReplicaSet or Pod)"
+                % (path, doc["kind"], name, doc["kind"])]
+    if doc["kind"] not in WORKLOAD_KINDS + CHECKED_NON_WORKLOAD_KINDS + PASSIVE_KINDS:
+        return ["%s: %s/%s: rule=unknown-kind: kind '%s' is not on the list of kinds this repo uses (see PASSIVE_KINDS)"
                 % (path, doc["kind"], name, doc["kind"])]
     lines = []
     for rule_id, rule in rules_for(doc["kind"]).items():

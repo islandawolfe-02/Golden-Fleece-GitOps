@@ -1,0 +1,48 @@
+parent SHA: 4ed90f8 (main); branch fix/step-01b-guard-pipelines-and-evidence-allowlist; tests added, fixes not yet written
+executed on work laptop (WSL, 2026-11-29)
+note: the run also holds the tests of the second 1b commit (Argo rule gaps: project namespace whitelist, ApplicationSet, destination server); each failing line is a test that fails before its fix
+=== bash scripts/test-guards.sh
+FAIL: policy checker gave exit 0 for app-destination in a spaced folder
+FAIL: policy checker gave exit 0 for app-destination in a spaced folder
+FAIL: policy checker gave exit 0 for project-namespace-whitelist in a spaced folder
+FAIL: policy checker gave exit 0 for project-namespace-whitelist in a spaced folder
+FAIL: policy checker gave exit 0 for unknown-kind in a spaced folder
+FAIL: policy checker gave exit 0 for unknown-kind in a spaced folder
+FAIL: policy checker gave exit 0 for malformed-item in a spaced folder
+FAIL: policy checker gave exit 0 for malformed-item in a spaced folder
+FAIL: policy checker gave exit 0 for unsupported-kind in a spaced folder
+FAIL: check-no-secrets scans an unlisted evidence file gave exit 0 on a bad fixture (expected 1)
+FAIL: check-no-secrets scans a NEW evidence file next to an allowlisted one gave exit 0 on a bad fixture (expected 1)
+FAIL: check-no-secrets scans an allowlisted evidence file whose content changed gave exit 0 on a bad fixture (expected 1)
+FAIL: check-lf scans an unlisted evidence file gave exit 0 on a bad fixture (expected 1)
+FAIL: check-lf scans a NEW evidence file next to an allowlisted one gave exit 0 on a bad fixture (expected 1)
+FAIL: check-lf scans an allowlisted evidence file whose content changed gave exit 0 on a bad fixture (expected 1)
+FAIL: check-no-attribution scans an unlisted evidence file gave exit 0 on a bad fixture (expected 1)
+FAIL: check-no-attribution scans a NEW evidence file next to an allowlisted one gave exit 0 on a bad fixture (expected 1)
+FAIL: check-no-attribution scans an allowlisted evidence file whose content changed gave exit 0 on a bad fixture (expected 1)
+FAIL: secrets: a token appended to an allowlisted file is caught gave exit 0 (expected 1)
+FAIL: attribution guard exits 2 when git fails gave exit 0 (expected 2)
+FAIL: check-no-secrets exits 2 when find cannot read a folder gave exit 0 (expected 2)
+FAIL: check-lf exits 2 when find cannot read a folder gave exit 0 (expected 2)
+FAIL: check-no-attribution exits 2 when find cannot read a folder gave exit 0 (expected 2)
+FAIL: secrets guard still prunes tests/fixtures when the root contains [ab] was rejected
+FAIL test-guards: 24 failure(s)
+exit=1
+=== bash scripts/test-policy.sh
+FAIL: app-destination--cluster-name gave exit 0 or did not name rule=app-destination (or crashed)
+FAIL: app-destination--other-cluster gave exit 0 or did not name rule=app-destination (or crashed)
+FAIL: malformed-item--no-kind gave exit 0 or did not name rule=malformed-item (or crashed)
+FAIL: malformed-item gave exit 0 or did not name rule=malformed-item (or crashed)
+FAIL: project-namespace-whitelist--empty gave exit 0 or did not name rule=project-namespace-whitelist (or crashed)
+FAIL: project-namespace-whitelist gave exit 0 or did not name rule=project-namespace-whitelist (or crashed)
+FAIL: unknown-kind--rollout gave exit 0 or did not name rule=unknown-kind (or crashed)
+FAIL: unknown-kind gave exit 0 or did not name rule=unknown-kind (or crashed)
+FAIL: unsupported-kind--applicationset gave exit 0 or did not name rule=unsupported-kind (or crashed)
+FAIL: good-null-security-key.yaml was rejected
+FAIL test-policy: 10 failure(s)
+exit=1
+=== bash scripts/test-harness.sh
+FAIL: build-all fails when an overlay has no golden file gave exit 3, wanted 1: pending (CI or Mac): run scripts/install-tools.sh first
+FAIL: build-all passes with a golden file and no ignore-missing-schemas flag gave exit 3, wanted 0: pending (CI or Mac): run scripts/install-tools.sh first
+FAIL test-harness: 2 failure(s)
+exit=1

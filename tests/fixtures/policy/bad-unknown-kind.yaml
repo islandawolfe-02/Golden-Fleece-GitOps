@@ -1,0 +1,9 @@
+# Bad on purpose: a mistyped kind must be rejected, never skipped (a typo would hide a workload from every rule)
+apiVersion: apps/v1
+kind: Deployement
+metadata:
+  name: demo
+  labels:
+    app.kubernetes.io/name: demo
+spec:
+  replicas: 1

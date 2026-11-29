@@ -1,0 +1,8 @@
+# Evidence files that legitimately contain a guard pattern (recorded test output naming the test labels, checked by hand 2026-11-29).
+# Format: <sha256>  <path>. Matched by exact content; a changed file is scanned. Add a line only after reading the matches.
+374472ed143a765a26fe9cfea5aadf583168c5d209834b2087de1ff40b3da824  evidence/step-01-green.txt
+eb7f9c3c64fd7c54f9c20771776c1b03bb875c4587904db95bc6be3ba0636e76  evidence/step-01-red-attempt1-vacuous.txt
+4e0011a4f119d284e26fe9a7ba539ceab5c223c584b70f9630d8757fa6eec004  evidence/step-01-red.txt
+471b0df10129f9288adb43a2c03bae93c9c8883b0762f6c4f1a712c0caa35230  evidence/step-01a-red-attempt1-edit-not-applied.txt
+4555ddc618c913b82f0ea63a449e5981fbb45eadd1b09885c12a301cf0e5297b  evidence/step-01a-red.txt
+93118c8739e36e19fd6cd85a5fecc345960b42b59f9446a86ac0d0fb6599de06  evidence/step-02-green.txt

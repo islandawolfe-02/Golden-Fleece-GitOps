@@ -1,0 +1,9 @@
+# Bad on purpose: a Rollout is a pod-bearing kind nobody planned; it is not on the allow-list of kinds
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: demo
+  labels:
+    app.kubernetes.io/name: demo
+spec:
+  replicas: 1

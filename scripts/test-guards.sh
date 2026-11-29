@@ -70,8 +70,8 @@ fi
 expect_pass "policy checker (good.yaml in a spaced folder)" python3 scripts/policy_check.py "$SPACED/policy/good.yaml"
 
 # The step-3 Argo rules, same test: every bad Argo fixture must exit 1 and name its rule from a spaced folder.
-cp "$F"/policy/bad-app-*.yaml "$F"/policy/bad-project-*.yaml "$F/policy/good-argo.yaml" "$SPACED/policy/"
-for fixture in "$SPACED"/policy/bad-app-*.yaml "$SPACED"/policy/bad-project-*.yaml; do
+cp "$F"/policy/bad-app-*.yaml "$F"/policy/bad-project-*.yaml "$F"/policy/bad-unknown-kind*.yaml "$F"/policy/bad-malformed-item*.yaml "$F"/policy/bad-unsupported-kind*.yaml "$F/policy/good-argo.yaml" "$SPACED/policy/"
+for fixture in "$SPACED"/policy/bad-app-*.yaml "$SPACED"/policy/bad-project-*.yaml "$SPACED"/policy/bad-unknown-kind*.yaml "$SPACED"/policy/bad-malformed-item*.yaml "$SPACED"/policy/bad-unsupported-kind*.yaml; do
   rule=$(basename "$fixture" .yaml); rule=${rule#bad-}; rule=${rule%%--*}
   argo_out="$(python3 scripts/policy_check.py "$fixture" 2>&1)"; argo_exit=$?
   if [ "$argo_exit" -eq 1 ] && printf '%s' "$argo_out" | grep -q "rule=$rule"; then
@@ -81,5 +81,56 @@ for fixture in "$SPACED"/policy/bad-app-*.yaml "$SPACED"/policy/bad-project-*.ya
   fi
 done
 expect_pass "policy checker (good-argo.yaml in a spaced folder)" python3 scripts/policy_check.py "$SPACED/policy/good-argo.yaml"
+
+# ---- Step 1b: evidence is scanned again, except exact allowlisted files ----
+# expect_code <name> <wanted exit> <command...>: like expect_fail, for any exit code (2 = the guard itself broke).
+expect_code() {
+  local name="$1" wanted="$2"; shift 2
+  "$@" >/dev/null 2>&1; local exit_code=$?
+  if [ "$exit_code" -eq "$wanted" ]; then echo "PASS: $name (exit $exit_code)"; else echo "FAIL: $name gave exit $exit_code (expected $wanted)"; failures=$((failures + 1)); fi
+}
+
+EV="$SPACED/ev root"
+ALLOW="$SPACED/allowlist.txt"
+# allow_file <relative path>: writes one allowlist line, "<sha256>  <path>", for the file's current content.
+allow_file() { printf '%s  %s\n' "$(sha256sum "$EV/$1" | cut -d' ' -f1)" "$1" >> "$ALLOW"; }
+# Each case: guard, a line of text the guard rejects.
+for case in "check-no-secrets|kind: Secre""t" "check-lf|$(printf 'crlf line\r')" "check-no-attribution|co-authored-b""y: someone"; do
+  guard="${case%%|*}"; bad_line="${case#*|}"
+  rm -rf "$EV"; mkdir -p "$EV/evidence"; : > "$ALLOW"
+  printf 'recorded output\n%s\n' "$bad_line" > "$EV/evidence/listed.txt"
+  export EVIDENCE_ALLOWLIST="$ALLOW"
+  expect_fail "$guard scans an unlisted evidence file" bash "scripts/$guard.sh" "$EV"
+  allow_file evidence/listed.txt
+  expect_pass "$guard accepts an allowlisted evidence file that is unchanged" bash "scripts/$guard.sh" "$EV"
+  printf 'another\n%s\n' "$bad_line" > "$EV/evidence/new.txt"
+  expect_fail "$guard scans a NEW evidence file next to an allowlisted one" bash "scripts/$guard.sh" "$EV"
+  rm "$EV/evidence/new.txt"
+  printf '%s\n' "$bad_line" >> "$EV/evidence/listed.txt"
+  expect_fail "$guard scans an allowlisted evidence file whose content changed" bash "scripts/$guard.sh" "$EV"
+  unset EVIDENCE_ALLOWLIST
+done
+# A planted real-looking token appended to an allowlisted file must fail even though the file is listed.
+rm -rf "$EV"; mkdir -p "$EV/evidence"; : > "$ALLOW"
+echo "kind: Secre""t" > "$EV/evidence/listed.txt"; allow_file evidence/listed.txt
+printf 'ghp_%s\n' "abcdefghijklmnopqrstuvwxyz0123456789" >> "$EV/evidence/listed.txt"
+expect_code "secrets: a token appended to an allowlisted file is caught" 1 env EVIDENCE_ALLOWLIST="$ALLOW" bash scripts/check-no-secrets.sh "$EV"
+
+# ---- Step 1b: a guard must exit 2 when the command that feeds it fails ----
+expect_code "attribution guard exits 2 when git fails" 2 env GIT_DIR=/nonexistent/not-a-repo bash scripts/check-no-attribution.sh
+if [ "$(id -u)" -ne 0 ]; then  # root can read a mode-000 folder, so the failure cannot be made
+  mkdir -p "$SPACED/locked/inner"; echo ok > "$SPACED/locked/ok.txt"; chmod 000 "$SPACED/locked/inner"
+  for guard in check-no-secrets check-lf check-no-attribution; do
+    expect_code "$guard exits 2 when find cannot read a folder" 2 bash "scripts/$guard.sh" "$SPACED/locked"
+  done
+  chmod 755 "$SPACED/locked/inner"  # so the cleanup trap can remove it
+fi
+
+# ---- Step 1b: a scan root that contains glob characters ----
+# "[ab]" in a root once made the prune patterns match nothing, so tests/fixtures was scanned.
+GLOBROOT="$SPACED/glob [ab] root"
+mkdir -p "$GLOBROOT/tests/fixtures"
+echo "kind: Secre""t" > "$GLOBROOT/tests/fixtures/bad.txt"; echo clean > "$GLOBROOT/clean.txt"
+expect_pass "secrets guard still prunes tests/fixtures when the root contains [ab]" bash scripts/check-no-secrets.sh "$GLOBROOT"
 
 if [ "$failures" -eq 0 ]; then echo "PASS test-guards"; else echo "FAIL test-guards: $failures failure(s)"; exit 1; fi

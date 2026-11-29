@@ -1,0 +1,7 @@
+# Bad on purpose: a List item with no kind cannot be checked
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: apps/v1
+    metadata:
+      name: demo
