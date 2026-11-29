@@ -1,0 +1,65 @@
+parent SHA: abb171a
+executed on work laptop (WSL, 2026-11-29)
+RED: no policies exist yet; the simulator exists (it is needed to say ALLOWED). Denied cases must fail.
+$ python3 -m unittest tests.test_netpol.TestDenied tests.test_netpol.TestSimulator tests.test_netpol.TestSimulatorRejectsUnsupportedFields
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF...............
+======================================================================
+FAIL: test_default_deny_exists_in_all_five_namespaces (tests.test_netpol.TestDenied.test_default_deny_exists_in_all_five_namespaces)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: Items in the first set but not the second:
+'gf-frontend'
+'gf-observability'
+'gf-egress'
+'gf-external'
+'gf-backend'
+
+======================================================================
+FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D1', source='hint', target='session-store', port=8080)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: True is not false : reported ALLOWED
+
+======================================================================
+FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D2', source='harbour', target='session-store', port=8080)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: True is not false : reported ALLOWED
+
+======================================================================
+FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D2', source='collector', target='session-store', port=8080)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: True is not false : reported ALLOWED
+
+======================================================================
+FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D2', source='grafana', target='session-store', port=8080)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: True is not false : reported ALLOWED
+
+======================================================================
+FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D2', source='model', target='session-store', port=8080)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: True is not false : reported ALLOWED
+
+======================================================================
+FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D2', source='egress-gateway', target='session-store', port=8080)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: True is not false : reported ALLOWED
+
+======================================================================
+FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D3', source='stray', target='session-store', port=8080)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: True is not false : reported ALLOWED
+
+======================================================================
+FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D4', source='hint', target='model', port=5056)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: True is not false : reported ALLOWED
+
+exit 1

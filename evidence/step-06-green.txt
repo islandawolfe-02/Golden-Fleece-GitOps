@@ -1,0 +1,13 @@
+parent SHA: abb171a
+executed on work laptop (WSL, 2026-11-29)
+$ bash scripts/run-tests.sh all
+exit 0
+$ bash scripts/test-netpol.sh
+PASS: netpol unit tests (exit 0)
+PASS: policy_check accepts the policies (exit 0)
+PASS: simulator passes from a spaced folder (exit 0)
+PASS: simulator fails when there is no policy (exit 1)
+PASS: an ipBlock rule is refused loudly (exit 2)
+PASS: a missing policy folder exits 2 (exit 2)
+PASS test-netpol
+exit 0

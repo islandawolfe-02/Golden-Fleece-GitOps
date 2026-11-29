@@ -1,0 +1,39 @@
+parent SHA: abb171a
+executed on work laptop (WSL, 2026-11-29)
+GREEN step 6: default-deny and DNS policies in all five namespaces. Denied cases pass; allowed cases fail (the RED of step 7).
+$ python3 -m unittest tests.test_netpol.TestDenied tests.test_netpol.TestSimulator tests.test_netpol.TestSimulatorRejectsUnsupportedFields
+test_default_deny_exists_in_all_five_namespaces (tests.test_netpol.TestDenied.test_default_deny_exists_in_all_five_namespaces) ... ok
+test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) ... ok
+test_a_flow_needs_both_ends (tests.test_netpol.TestSimulator.test_a_flow_needs_both_ends) ... ok
+test_a_pod_no_policy_selects_is_open (tests.test_netpol.TestSimulator.test_a_pod_no_policy_selects_is_open) ... ok
+test_an_outside_address_matches_no_selector (tests.test_netpol.TestSimulator.test_an_outside_address_matches_no_selector) ... ok
+test_bare_pod_selector_means_own_namespace_only (tests.test_netpol.TestSimulator.test_bare_pod_selector_means_own_namespace_only) ... ok
+test_default_deny_blocks_each_end (tests.test_netpol.TestSimulator.test_default_deny_blocks_each_end) ... ok
+test_namespace_and_pod_selector_in_one_item_mean_and (tests.test_netpol.TestSimulator.test_namespace_and_pod_selector_in_one_item_mean_and) ... ok
+test_ports_and_protocols_are_matched (tests.test_netpol.TestSimulator.test_ports_and_protocols_are_matched) ... ok
+test_two_items_mean_or (tests.test_netpol.TestSimulator.test_two_items_mean_or) ... ok
+test_a_supported_policy_loads (tests.test_netpol.TestSimulatorRejectsUnsupportedFields.test_a_supported_policy_loads) ... ok
+test_end_port (tests.test_netpol.TestSimulatorRejectsUnsupportedFields.test_end_port) ... ok
+test_ip_block (tests.test_netpol.TestSimulatorRejectsUnsupportedFields.test_ip_block) ... ok
+test_match_expressions (tests.test_netpol.TestSimulatorRejectsUnsupportedFields.test_match_expressions) ... ok
+test_named_port (tests.test_netpol.TestSimulatorRejectsUnsupportedFields.test_named_port) ... ok
+test_sctp (tests.test_netpol.TestSimulatorRejectsUnsupportedFields.test_sctp) ... ok
+test_unknown_spec_key (tests.test_netpol.TestSimulatorRejectsUnsupportedFields.test_unknown_spec_key) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.001s
+
+OK
+exit 0
+$ python3 scripts/check_netpol.py base/network-policies tests/flows.yaml --only deny | tail -3
+ok D9 collector->game-api 8080/TCP: deny (expected deny)
+ok D9 collector->session-store 8080/TCP: deny (expected deny)
+check_netpol: 100 flow(s), 0 wrong
+exit 0
+$ python3 scripts/check_netpol.py base/network-policies tests/flows.yaml --only allow (F cases; expected to fail at step 6)
+10
+check_netpol: 28 flow(s), 10 wrong
+exit 1
+$ python3 scripts/policy_check.py base/network-policies
+policy_check: 0 violation(s)
+exit 0

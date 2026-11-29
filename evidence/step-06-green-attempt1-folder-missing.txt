@@ -1,0 +1,45 @@
+parent SHA: abb171a
+executed on work laptop (WSL, 2026-11-29)
+GREEN step 6: default-deny and DNS policies in all five namespaces. Denied cases pass; allowed cases fail (the RED of step 7).
+$ python3 -m unittest tests.test_netpol.TestDenied tests.test_netpol.TestSimulator tests.test_netpol.TestSimulatorRejectsUnsupportedFields
+FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D9', source='grafana', target='session-store', port=8080)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_netpol.py", line 35, in test_every_denied_flow_is_denied
+    self.assertFalse(verdict(flow), "reported ALLOWED")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false : reported ALLOWED
+
+======================================================================
+FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D9', source='collector', target='game-api', port=8080)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_netpol.py", line 35, in test_every_denied_flow_is_denied
+    self.assertFalse(verdict(flow), "reported ALLOWED")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false : reported ALLOWED
+
+======================================================================
+FAIL: test_every_denied_flow_is_denied (tests.test_netpol.TestDenied.test_every_denied_flow_is_denied) (flow='D9', source='collector', target='session-store', port=8080)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_netpol.py", line 35, in test_every_denied_flow_is_denied
+    self.assertFalse(verdict(flow), "reported ALLOWED")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false : reported ALLOWED
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.155s
+
+FAILED (failures=101)
+exit 1
+$ python3 scripts/check_netpol.py base/network-policies tests/flows.yaml --only deny | tail -3
+check_netpol: no such policy folder or flows file
+exit 2
+$ python3 scripts/check_netpol.py base/network-policies tests/flows.yaml --only allow (F cases; expected to fail at step 6)
+0
+check_netpol: no such policy folder or flows file
+exit 2
+$ python3 scripts/policy_check.py base/network-policies
+policy_check: no such path: base/network-policies
+exit 2
