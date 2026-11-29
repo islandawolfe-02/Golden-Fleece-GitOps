@@ -69,4 +69,17 @@ else
 fi
 expect_pass "policy checker (good.yaml in a spaced folder)" python3 scripts/policy_check.py "$SPACED/policy/good.yaml"
 
+# The step-3 Argo rules, same test: every bad Argo fixture must exit 1 and name its rule from a spaced folder.
+cp "$F"/policy/bad-app-*.yaml "$F"/policy/bad-project-*.yaml "$F/policy/good-argo.yaml" "$SPACED/policy/"
+for fixture in "$SPACED"/policy/bad-app-*.yaml "$SPACED"/policy/bad-project-*.yaml; do
+  rule=$(basename "$fixture" .yaml); rule=${rule#bad-}; rule=${rule%%--*}
+  argo_out="$(python3 scripts/policy_check.py "$fixture" 2>&1)"; argo_exit=$?
+  if [ "$argo_exit" -eq 1 ] && printf '%s' "$argo_out" | grep -q "rule=$rule"; then
+    echo "PASS: policy checker rejects $rule in a spaced folder"
+  else
+    echo "FAIL: policy checker gave exit $argo_exit for $rule in a spaced folder"; failures=$((failures + 1))
+  fi
+done
+expect_pass "policy checker (good-argo.yaml in a spaced folder)" python3 scripts/policy_check.py "$SPACED/policy/good-argo.yaml"
+
 if [ "$failures" -eq 0 ]; then echo "PASS test-guards"; else echo "FAIL test-guards: $failures failure(s)"; exit 1; fi

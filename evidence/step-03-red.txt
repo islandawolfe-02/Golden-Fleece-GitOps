@@ -1,0 +1,47 @@
+parent SHA: e2f97b7
+executed on work laptop (WSL, 2026-11-29)
+step 3 RED: Argo fixtures, test-policy.sh and the spaced-folder self-test exist; policy_check.py has no Argo rules yet
+command: bash scripts/test-policy.sh; bash scripts/test-guards.sh
+FAIL: app-destination--argocd-child gave exit 0 or did not name rule=app-destination (or crashed)
+FAIL: app-destination gave exit 0 or did not name rule=app-destination (or crashed)
+FAIL: app-finalizer gave exit 0 or did not name rule=app-finalizer (or crashed)
+FAIL: app-project gave exit 0 or did not name rule=app-project (or crashed)
+FAIL: app-prune gave exit 0 or did not name rule=app-prune (or crashed)
+FAIL: app-self-heal gave exit 0 or did not name rule=app-self-heal (or crashed)
+FAIL: app-source-repo gave exit 0 or did not name rule=app-source-repo (or crashed)
+FAIL: app-sync-wave gave exit 0 or did not name rule=app-sync-wave (or crashed)
+FAIL: project-cluster-whitelist gave exit 0 or did not name rule=project-cluster-whitelist (or crashed)
+FAIL: project-secret--cluster gave exit 0 or did not name rule=project-secret (or crashed)
+FAIL: project-secret--namespace gave exit 0 or did not name rule=project-secret (or crashed)
+FAIL: project-source-repos gave exit 0 or did not name rule=project-source-repos (or crashed)
+PASS: good-argo.yaml accepted
+PASS: good.yaml accepted
+PASS: a folder with no manifests exits 2
+FAIL test-policy: 12 failure(s)
+test-policy exit=1
+PASS: check-no-secrets in a spaced folder (secret-kind) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-key) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-ghp) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-pat) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-stringdata) rejects its bad fixture
+PASS: check-lf in a spaced folder (crlf) rejects its bad fixture
+PASS: check-actions-pinned in a spaced folder (unpinned) rejects its bad fixture
+PASS: check-actions-pinned in a spaced folder (unpinned-docker) rejects its bad fixture
+PASS: check-no-attribution in a spaced folder (attribution-files) rejects its bad fixture
+PASS: policy checker rejects a bad fixture in a spaced folder
+PASS: policy checker (good.yaml in a spaced folder) accepted
+FAIL: policy checker gave exit 0 for app-destination in a spaced folder
+FAIL: policy checker gave exit 0 for app-destination in a spaced folder
+FAIL: policy checker gave exit 0 for app-finalizer in a spaced folder
+FAIL: policy checker gave exit 0 for app-project in a spaced folder
+FAIL: policy checker gave exit 0 for app-prune in a spaced folder
+FAIL: policy checker gave exit 0 for app-self-heal in a spaced folder
+FAIL: policy checker gave exit 0 for app-source-repo in a spaced folder
+FAIL: policy checker gave exit 0 for app-sync-wave in a spaced folder
+FAIL: policy checker gave exit 0 for project-cluster-whitelist in a spaced folder
+FAIL: policy checker gave exit 0 for project-secret in a spaced folder
+FAIL: policy checker gave exit 0 for project-secret in a spaced folder
+FAIL: policy checker gave exit 0 for project-source-repos in a spaced folder
+PASS: policy checker (good-argo.yaml in a spaced folder) accepted
+FAIL test-guards: 12 failure(s)
+test-guards exit=1

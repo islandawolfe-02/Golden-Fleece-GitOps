@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Workload policy checker (plan section 11 step 2, ADR 0017).
+"""Workload and Argo policy checker (plan section 11 steps 2 and 3, ADR 0017).
 
 Usage: policy_check.py <file-or-folder> [...]
 Reads raw Kubernetes YAML (PyYAML only) and prints one line per broken rule:
@@ -25,6 +25,15 @@ NAME_LABEL = "app.kubernetes.io/name"
 LOG_VOLUME = "logs"  # the shared log folder (plan 6): read-write for the app, read-only for the shipper
 LOG_SHIPPER = "log-shipper"
 BAD_SERVICE_TYPES = ("NodePort", "LoadBalancer")
+# Argo CD rules (plan 1.2, GQ1). Namespaces are made by hand on the Mac, so Argo may name only these.
+P5_NAMESPACES = ("gf-frontend", "gf-backend", "gf-egress", "gf-external", "gf-observability")
+ARGO_NAMESPACE = "argocd"
+PLATFORM_PROJECT = "p5-platform"
+ALLOWED_PROJECTS = ("p5", PLATFORM_PROJECT)
+ROOT_APP_NAME = "p5-root"
+SYNC_WAVE_KEY = "argocd.argoproj.io/sync-wave"
+# The one repo Argo may read (owner's noreply account; a ".git" suffix is ignored when comparing).
+THIS_REPO_URL = "https://github.com/islandawolfe-02/Golden-Fleece-GitOps"
 PROBES = ("startupProbe", "readinessProbe", "livenessProbe")
 RESOURCE_FIELDS = (("requests", "cpu"), ("requests", "memory"), ("limits", "cpu"), ("limits", "memory"))
 
@@ -32,6 +41,10 @@ RESOURCE_FIELDS = (("requests", "cpu"), ("requests", "memory"), ("limits", "cpu"
 def spec_of(doc):
     # "spec:" with no value loads as None, so every lookup goes through "or {}".
     return doc.get("spec") or {}
+
+
+def metadata_of(doc):
+    return doc.get("metadata") or {}
 
 
 def pod_spec(doc):
@@ -159,6 +172,92 @@ def rule_service_type(doc):
     return []
 
 
+def rule_app_project(doc):
+    project = spec_of(doc).get("project")
+    if project not in ALLOWED_PROJECTS:
+        return ["project is '%s'; it must be one of %s" % (project, ", ".join(ALLOWED_PROJECTS))]
+    return []
+
+
+def rule_app_destination(doc):
+    # The root app and the platform project apply into argocd; every other app may only use the five namespaces.
+    allowed = list(P5_NAMESPACES)
+    if metadata_of(doc).get("name") == ROOT_APP_NAME or spec_of(doc).get("project") == PLATFORM_PROJECT:
+        allowed.append(ARGO_NAMESPACE)
+    namespace = (spec_of(doc).get("destination") or {}).get("namespace")
+    if namespace not in allowed:
+        return ["destination namespace '%s' is not one of %s" % (namespace, ", ".join(allowed))]
+    return []
+
+
+def app_sources(doc):
+    spec = spec_of(doc)
+    return ([spec["source"]] if spec.get("source") else []) + (spec.get("sources") or [])
+
+
+def rule_app_source_repo(doc):
+    sources = app_sources(doc)
+    if not sources:
+        return ["no source: an Application must read this repo"]
+    return ["source repo '%s' is not this repo" % s.get("repoURL")
+            for s in sources if not same_repo(s.get("repoURL"))]
+
+
+def automated_policy(doc):
+    return (spec_of(doc).get("syncPolicy") or {}).get("automated") or {}
+
+
+def rule_app_prune(doc):
+    # Storage is never pruned by Argo; orphans are removed by hand with approval.
+    if automated_policy(doc).get("prune") is True:
+        return ["syncPolicy.automated.prune must not be true"]
+    return []
+
+
+def rule_app_self_heal(doc):
+    if automated_policy(doc).get("selfHeal") is not True:
+        return ["syncPolicy.automated.selfHeal must be true (Git is the only source of change)"]
+    return []
+
+
+def rule_app_sync_wave(doc):
+    if metadata_of(doc).get("name") == ROOT_APP_NAME:  # the root sets the waves; it needs none itself
+        return []
+    if SYNC_WAVE_KEY not in ((metadata_of(doc).get("annotations")) or {}):
+        return ["metadata.annotations has no %s" % SYNC_WAVE_KEY]
+    return []
+
+
+def rule_app_finalizer(doc):
+    # A resources-finalizer would delete the workloads (and the PVC) when the Application is deleted.
+    return ["finalizer '%s' deletes the workloads with the Application" % f
+            for f in metadata_of(doc).get("finalizers") or [] if str(f).startswith("resources-finalizer")]
+
+
+def rule_project_cluster_whitelist(doc):
+    if metadata_of(doc).get("name") != PLATFORM_PROJECT and spec_of(doc).get("clusterResourceWhitelist"):
+        return ["only %s may whitelist cluster-scoped kinds" % PLATFORM_PROJECT]
+    return []
+
+
+def rule_project_secret(doc):
+    # "*" would allow Secrets too, so it counts.
+    whitelists = (spec_of(doc).get("clusterResourceWhitelist") or []) + (spec_of(doc).get("namespaceResourceWhitelist") or [])
+    return ["a whitelist allows kind %s; Secrets are made by hand, never by Argo" % w.get("kind")
+            for w in whitelists if w.get("kind") in ("Secret", "*")]
+
+
+def rule_project_source_repos(doc):
+    repos = spec_of(doc).get("sourceRepos") or []
+    if len(repos) != 1 or not same_repo(repos[0]):
+        return ["sourceRepos must list exactly this repo, not %s" % repos]
+    return []
+
+
+def same_repo(url):
+    return str(url).removesuffix(".git") == THIS_REPO_URL.removesuffix(".git")
+
+
 WORKLOAD_RULES = {
     "image-digest": rule_image_digest,
     "resources": rule_resources,
@@ -175,12 +274,31 @@ WORKLOAD_RULES = {
 }
 SERVICE_RULES = {"service-type": rule_service_type, "name-label": rule_name_label}
 
+APPLICATION_RULES = {
+    "app-project": rule_app_project,
+    "app-destination": rule_app_destination,
+    "app-source-repo": rule_app_source_repo,
+    "app-prune": rule_app_prune,
+    "app-self-heal": rule_app_self_heal,
+    "app-sync-wave": rule_app_sync_wave,
+    "app-finalizer": rule_app_finalizer,
+}
+APPPROJECT_RULES = {
+    "project-cluster-whitelist": rule_project_cluster_whitelist,
+    "project-secret": rule_project_secret,
+    "project-source-repos": rule_project_source_repos,
+}
+
 
 def rules_for(kind):
     if kind in WORKLOAD_KINDS:
         return WORKLOAD_RULES
     if kind == "Service":
         return SERVICE_RULES
+    if kind == "Application":
+        return APPLICATION_RULES
+    if kind == "AppProject":
+        return APPPROJECT_RULES
     return {}
 
 

@@ -19,11 +19,13 @@ for fixture in "$DIR"/bad-*.yaml; do
   fi
 done
 
-if python3 scripts/policy_check.py "$DIR/good.yaml" >/dev/null 2>&1; then
-  echo "PASS: good fixture accepted"
-else
-  echo "FAIL: good fixture was rejected"; failures=$((failures + 1))
-fi
+for good in "$DIR"/good*.yaml; do
+  if python3 scripts/policy_check.py "$good" >/dev/null 2>&1; then
+    echo "PASS: $(basename "$good") accepted"
+  else
+    echo "FAIL: $(basename "$good") was rejected"; failures=$((failures + 1))
+  fi
+done
 
 # A folder with no manifests proves nothing, so it is a usage error (exit 2), never a pass.
 empty="$(mktemp -d)"
