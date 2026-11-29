@@ -1,0 +1,28 @@
+FAIL: a route with no rate limit is caught gave exit 2, wanted 1
+cp: cannot stat 'base/egress-gateway/.': No such file or directory
+FAIL: could not make the broken copy no-size-limit
+FAIL: no request size limit is caught gave exit 2, wanted 1
+cp: cannot stat 'base/egress-gateway/.': No such file or directory
+FAIL: could not make the broken copy no-request-id
+FAIL: a log line without the request id is caught gave exit 2, wanted 1
+cp: cannot stat 'base/egress-gateway/.': No such file or directory
+FAIL: could not make the broken copy shipper-read-write
+FAIL: a log shipper mounting the log volume read-write is caught gave exit 2, wanted 1
+cp: cannot stat 'base/egress-gateway/.': No such file or directory
+FAIL: could not make the broken copy unbounded-buffer
+FAIL: a shipper with no memory buffer cap is caught gave exit 2, wanted 1
+cp: cannot stat 'base/egress-gateway/.': No such file or directory
+FAIL: could not make the broken copy unbounded-retry
+FAIL: a shipper that retries forever is caught gave exit 2, wanted 1
+cp: cannot stat 'base/egress-gateway/.': No such file or directory
+FAIL: could not make the broken copy request-id-label
+FAIL: a Loki label per request id is caught gave exit 2, wanted 1
+FAIL: a folder with no config is caught gave exit 2, wanted 1
+PASS: a missing folder exits 2 (exit 2)
+FAIL test-egress: 26 failure(s)
+test-egress exit 1
+Ran 33 tests in 0.734s
+
+OK
+unittest exit 0
+NOTE: unittest part vacuous: the splice helper did not run (path mangled by the Windows shell), so TestEgressGateway did not exist; redone as step-12-red.txt

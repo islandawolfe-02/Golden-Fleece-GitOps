@@ -250,6 +250,64 @@ class TestModel(unittest.TestCase):
         self.assertEqual([5056], [p["port"] for p in service["spec"]["ports"]])
 
 
+class TestEgressGateway(unittest.TestCase):
+    def setUp(self):
+        self.deployment = only("egress-gateway", "Deployment")
+        self.pod = pod_spec(self.deployment)
+        self.containers = {c["name"]: c for c in self.pod["containers"]}
+
+    def test_pod_is_labelled_for_the_network_policies_and_has_one_replica(self):
+        self.assertEqual(1, self.deployment["spec"]["replicas"])
+        self.assertEqual("egress-gateway", self.deployment["spec"]["template"]["metadata"]["labels"][NAME])
+
+    def test_two_containers_the_gateway_and_the_log_shipper(self):
+        self.assertEqual({"egress-gateway", "log-shipper"}, set(self.containers))
+
+    def test_gateway_listens_on_8080_and_answers_healthz_itself(self):
+        gateway = self.containers["egress-gateway"]
+        self.assertEqual([8080], [p["containerPort"] for p in gateway["ports"]])
+        for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
+            with self.subTest(probe=probe):
+                http = gateway[probe]["httpGet"]
+                self.assertEqual(("/healthz", 8080), (http["path"], http["port"]))
+
+    def test_shipper_probes_never_depend_on_loki(self):
+        # ADR 0009: a Loki outage must not make the pod NotReady, so no probe uses the output-sensitive health path.
+        for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
+            with self.subTest(probe=probe):
+                self.assertEqual("/api/v1/uptime", self.containers["log-shipper"][probe]["httpGet"]["path"])
+
+    def test_shipper_mounts_the_log_volume_read_only_and_the_gateway_writes_it(self):
+        shipper = [m for m in self.containers["log-shipper"]["volumeMounts"] if m["name"] == "logs"][0]
+        gateway = [m for m in self.containers["egress-gateway"]["volumeMounts"] if m["name"] == "logs"][0]
+        self.assertIs(True, shipper["readOnly"])
+        self.assertNotIn("readOnly", gateway)
+
+    def test_limits_match_the_memory_budget(self):
+        for name in ("egress-gateway", "log-shipper"):
+            with self.subTest(container=name):
+                resources = self.containers[name]["resources"]
+                self.assertEqual({"cpu": "10m", "memory": "16Mi"}, resources["requests"])
+                self.assertEqual({"cpu": "150m", "memory": "48Mi"}, resources["limits"])
+
+    def test_images_are_pinned_by_digest_form(self):
+        for name, container in self.containers.items():
+            with self.subTest(container=name):
+                self.assertRegex(container["image"], r"@sha256:[0-9a-f]{64}$")
+
+    def test_configs_come_from_generated_config_maps(self):
+        kustomization = yaml.safe_load((BASE / "egress-gateway" / "kustomization.yaml").read_text(encoding="utf-8"))
+        generated = {g["name"] for g in kustomization["configMapGenerator"]}
+        used = {v["configMap"]["name"] for v in self.pod["volumes"] if "configMap" in v}
+        self.assertEqual(generated, used)
+
+    def test_service_is_cluster_ip_on_8080(self):
+        service = only("egress-gateway", "Service")
+        self.assertEqual("ClusterIP", service["spec"].get("type", "ClusterIP"))
+        self.assertEqual("egress-gateway", service["spec"]["selector"][NAME])
+        self.assertEqual([8080], [p["port"] for p in service["spec"]["ports"]])
+
+
 class TestWorkloadsMatchTheFlowData(unittest.TestCase):
     """Plan 1.3: a Deployment's label and ports must appear in tests/flows.yaml, so workloads and policies cannot drift."""
 

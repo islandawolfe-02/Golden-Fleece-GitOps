@@ -1,0 +1,12 @@
+parent SHA acb0a9a (main); branch feat/step-12-egress-gateway
+executed on work laptop (WSL, 2026-11-29)
+RED: test-egress.sh and TestEgressGateway; no check_egress_config.py and no base/egress-gateway yet
+FAIL: a Loki label per request id is caught gave exit 2, wanted 1
+FAIL: a folder with no config is caught gave exit 2, wanted 1
+PASS: a missing folder exits 2 (exit 2)
+FAIL test-egress: 26 failure(s)
+test-egress exit 1
+Ran 42 tests in 1.068s
+
+FAILED (failures=9)
+unittest exit 1
