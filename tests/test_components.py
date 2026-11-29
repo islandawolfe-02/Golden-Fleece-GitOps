@@ -486,6 +486,75 @@ class TestGameApi(unittest.TestCase):
         self.assertEqual([8080], [p["port"] for p in service["spec"]["ports"]])
 
 
+class TestHarbour(unittest.TestCase):
+    """Step 16: the NGINX edge. TLS comes from a Secret that is only NAMED here, never contained."""
+
+    def setUp(self):
+        self.deployment = only("harbour", "Deployment")
+        self.pod = pod_spec(self.deployment)
+        self.containers = {c["name"]: c for c in self.pod["containers"]}
+        self.edge = self.containers["harbour"]
+
+    def test_pod_has_the_edge_and_the_log_shipper(self):
+        self.assertEqual({"harbour", "log-shipper"}, set(self.containers))
+        self.assertEqual("harbour", self.deployment["spec"]["template"]["metadata"]["labels"][NAME])
+
+    def test_tls_volume_is_the_secret_by_name_and_mounted_read_only(self):
+        volume = [v for v in self.pod["volumes"] if v["name"] == "tls"][0]
+        self.assertEqual("harbour-tls", volume["secret"]["secretName"])
+        mount = [m for m in self.edge["volumeMounts"] if m["name"] == "tls"][0]
+        self.assertEqual("/etc/harbour/tls", mount["mountPath"])
+        self.assertIs(True, mount["readOnly"])
+        self.assertEqual([], [m for m in self.containers["log-shipper"]["volumeMounts"] if m["name"] == "tls"])
+        self.assertEqual([], of_kind("harbour", "Secret"))  # the Secret is made by hand on the Mac
+
+    def test_listens_on_8443_and_probes_use_https_healthz(self):
+        self.assertEqual([8443], [p["containerPort"] for p in self.edge["ports"]])
+        for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
+            with self.subTest(probe=probe):
+                http = self.edge[probe]["httpGet"]
+                self.assertEqual(("/healthz", 8443, "HTTPS"), (http["path"], http["port"], http["scheme"]))
+
+    def test_upstream_is_the_game_api_service(self):
+        env = {e["name"]: e.get("value") for e in self.edge["env"]}
+        self.assertEqual("http://game-api.gf-backend.svc.cluster.local:8080", env["GAME_API_URL"])
+
+    def test_log_volume_is_read_write_for_the_edge_and_read_only_for_the_shipper(self):
+        edge_mount = [m for m in self.edge["volumeMounts"] if m["name"] == "logs"][0]
+        shipper_mount = [m for m in self.containers["log-shipper"]["volumeMounts"] if m["name"] == "logs"][0]
+        self.assertEqual("/var/log/harbour", edge_mount["mountPath"])
+        self.assertNotIn("readOnly", edge_mount)
+        self.assertIs(True, shipper_mount["readOnly"])
+        self.assertEqual("/var/log/harbour", shipper_mount["mountPath"])
+
+    def test_shipper_config_is_a_generated_configmap_with_the_nginx_source_label(self):
+        names = [v["configMap"]["name"] for v in self.pod["volumes"] if "configMap" in v]
+        self.assertEqual(["harbour-fluent-bit"], names)
+        text = (BASE / "harbour" / "fluent-bit.conf").read_text(encoding="utf-8")
+        self.assertIn("source=nginx", text)
+        self.assertIn("Mem_Buf_Limit", text)
+        self.assertNotIn("request_id", text.split("Labels")[1].splitlines()[0])  # the id stays in the line, not a label
+
+    def test_shipper_probes_do_not_touch_loki(self):
+        for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
+            self.assertEqual("/api/v1/uptime", self.containers["log-shipper"][probe]["httpGet"]["path"])
+
+    def test_limits_match_the_memory_budget(self):
+        self.assertEqual({"cpu": "10m", "memory": "16Mi"}, self.edge["resources"]["requests"])
+        self.assertEqual({"cpu": "150m", "memory": "64Mi"}, self.edge["resources"]["limits"])
+        self.assertEqual({"cpu": "10m", "memory": "16Mi"}, self.containers["log-shipper"]["resources"]["requests"])
+        self.assertEqual({"cpu": "150m", "memory": "48Mi"}, self.containers["log-shipper"]["resources"]["limits"])
+
+    def test_image_is_pinned_by_digest_form_and_is_the_web_harbour(self):
+        self.assertRegex(self.edge["image"], r"golden-fleece-quest-web/harbour@sha256:[0-9a-f]{64}$")
+
+    def test_service_maps_443_to_8443_and_is_cluster_ip(self):
+        service = only("harbour", "Service")
+        self.assertEqual("ClusterIP", service["spec"].get("type", "ClusterIP"))  # reached by port-forward only
+        self.assertEqual([(443, 8443)], [(p["port"], p["targetPort"]) for p in service["spec"]["ports"]])
+        self.assertEqual("harbour", service["spec"]["selector"][NAME])
+
+
 class TestWorkloadsMatchTheFlowData(unittest.TestCase):
     """Plan 1.3: a Deployment's label and ports must appear in tests/flows.yaml, so workloads and policies cannot drift."""
 

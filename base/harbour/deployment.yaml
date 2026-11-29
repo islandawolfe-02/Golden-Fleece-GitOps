@@ -1,0 +1,124 @@
+# Harbour: the edge proxy. One replica. Plus a Fluent Bit sidecar that ships its JSON access log to Loki
+# (plan 2 and 7.2, ADR 0005 and 0009). No namespace here: overlays/mac sets gf-frontend.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: harbour
+  labels:
+    app.kubernetes.io/name: harbour
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbour
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: harbour  # the network policies select on this label
+        app.kubernetes.io/part-of: golden-fleece
+    spec:
+      automountServiceAccountToken: false  # no P5 pod talks to the Kubernetes API
+      securityContext:
+        runAsNonRoot: true
+        # TBD (blocked: web repo, step 18): the harbour image user is not known here. 10001 is a placeholder number
+        # (so runAsNonRoot can be checked); replace with the numeric user of the pinned image. fsGroup lets that
+        # user read the TLS key file below.
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: harbour
+          # Bootstrap placeholder digest (sha256 followed by 64 zeros), plan 3.5: the real digest is
+          # TBD (blocked: network), pending scan. check-no-placeholders (step 17) must pass before the root app is applied.
+          image: ghcr.io/islandawolfe-02/golden-fleece-quest-web/harbour@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          env:
+            # The one upstream of the edge (network policy harbour-egress, flow F1). Full cluster name.
+            - {name: GAME_API_URL, value: "http://game-api.gf-backend.svc.cluster.local:8080"}
+          ports:
+            - name: https
+              containerPort: 8443  # above 1023 so a non-root user may bind it (plan 2)
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}  # plan 6: 8a estimate 0.05 to 0.1 GB for the pod
+            limits: {cpu: 150m, memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true  # NGINX writes only to /tmp and the log folder (both emptyDir)
+            capabilities:
+              drop: [ALL]
+          # /healthz is answered by NGINX itself, so a down game-api cannot fail these probes. The kubelet does not
+          # check the certificate on an HTTPS probe, so the mkcert certificate does not matter here (V2 verifies).
+          startupProbe:
+            httpGet: {path: /healthz, port: 8443, scheme: HTTPS}
+            periodSeconds: 2
+            failureThreshold: 15
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8443, scheme: HTTPS}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8443, scheme: HTTPS}
+            periodSeconds: 20
+            failureThreshold: 3
+          volumeMounts:
+            # The Secret is named here and made by hand on the Mac (plan 5); it is never in Git. Read-only: NGINX only reads it.
+            - {name: tls, mountPath: /etc/harbour/tls, readOnly: true}
+            - {name: logs, mountPath: /var/log/harbour}  # read-write: this is where NGINX writes the JSON access log
+            - {name: tmp, mountPath: /tmp}
+        - name: log-shipper  # this exact name is what the policy check looks for (the read-only rule)
+          # Bootstrap placeholder digest, same rule as above. Fluent Bit, image name from memory: TBD verify.
+          image: cr.fluentbit.io/fluent/fluent-bit@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          args:
+            - --config=/fluent-bit/etc/fluent-bit.conf
+          env:
+            # Must equal the LAB_SESSION of the other senders (plan 7.3), so the Loki label matches. Synthetic id.
+            - {name: LAB_SESSION, value: p5-team-a}
+          ports:
+            - name: health
+              containerPort: 2020
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}  # plan 7.2: tight, 16 / 48 MiB
+            limits: {cpu: 150m, memory: 48Mi}
+          securityContext:
+            runAsUser: 10001  # TBD (blocked: network): placeholder, the Fluent Bit image user is not known here
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true  # it writes only its position database, on fb-state
+            capabilities:
+              drop: [ALL]
+          # Liveness-style endpoint only; none of these probes touches Loki (ADR 0009).
+          startupProbe:
+            httpGet: {path: /api/v1/uptime, port: 2020}
+            periodSeconds: 2
+            failureThreshold: 15
+          readinessProbe:
+            httpGet: {path: /api/v1/uptime, port: 2020}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /api/v1/uptime, port: 2020}
+            periodSeconds: 20
+            failureThreshold: 3
+          volumeMounts:
+            - {name: fluent-bit-config, mountPath: /fluent-bit/etc/fluent-bit.conf, subPath: fluent-bit.conf, readOnly: true}
+            # Read-only (owner decision, ADR 0009): a compromised shipper cannot alter the evidence it ships.
+            - {name: logs, mountPath: /var/log/harbour, readOnly: true}
+            - {name: fb-state, mountPath: /var/lib/fluent-bit}  # the position database; see the limit in plan 7.2
+      volumes:
+        - name: tls
+          secret:
+            secretName: harbour-tls  # by NAME only; the keys are tls.crt and tls.key
+            # 0440 octal written as decimal 288, because Kubernetes reads a leading-zero number as decimal.
+            defaultMode: 288
+        - name: fluent-bit-config
+          configMap:
+            name: harbour-fluent-bit  # generated in kustomization.yaml; the content hash is added to the name
+        - name: logs
+          emptyDir:
+            # A cap, so a flood cannot fill the node disk. Limit: the file is not rotated (as the egress gateway).
+            sizeLimit: 16Mi
+        - name: fb-state
+          emptyDir:
+            sizeLimit: 4Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi

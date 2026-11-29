@@ -1,0 +1,119 @@
+parent SHA 237e4f2 (main); branch feat/step-16-harbour
+executed on work laptop (WSL, 2026-11-29)
+RED: TestHarbour added; no base/harbour yet
+...............................FFFFFFFFFF.......................................
+======================================================================
+FAIL: test_image_is_pinned_by_digest_form_and_is_the_web_harbour (tests.test_components.TestHarbour.test_image_is_pinned_by_digest_form_and_is_the_web_harbour)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 493, in setUp
+    self.deployment = only("harbour", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/harbour must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_limits_match_the_memory_budget (tests.test_components.TestHarbour.test_limits_match_the_memory_budget)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 493, in setUp
+    self.deployment = only("harbour", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/harbour must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_listens_on_8443_and_probes_use_https_healthz (tests.test_components.TestHarbour.test_listens_on_8443_and_probes_use_https_healthz)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 493, in setUp
+    self.deployment = only("harbour", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/harbour must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_log_volume_is_read_write_for_the_edge_and_read_only_for_the_shipper (tests.test_components.TestHarbour.test_log_volume_is_read_write_for_the_edge_and_read_only_for_the_shipper)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 493, in setUp
+    self.deployment = only("harbour", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/harbour must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_pod_has_the_edge_and_the_log_shipper (tests.test_components.TestHarbour.test_pod_has_the_edge_and_the_log_shipper)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 493, in setUp
+    self.deployment = only("harbour", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/harbour must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_service_maps_443_to_8443_and_is_cluster_ip (tests.test_components.TestHarbour.test_service_maps_443_to_8443_and_is_cluster_ip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 493, in setUp
+    self.deployment = only("harbour", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/harbour must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_shipper_config_is_a_generated_configmap_with_the_nginx_source_label (tests.test_components.TestHarbour.test_shipper_config_is_a_generated_configmap_with_the_nginx_source_label)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 493, in setUp
+    self.deployment = only("harbour", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/harbour must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_shipper_probes_do_not_touch_loki (tests.test_components.TestHarbour.test_shipper_probes_do_not_touch_loki)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 493, in setUp
+    self.deployment = only("harbour", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/harbour must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_tls_volume_is_the_secret_by_name_and_mounted_read_only (tests.test_components.TestHarbour.test_tls_volume_is_the_secret_by_name_and_mounted_read_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 493, in setUp
+    self.deployment = only("harbour", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/harbour must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_upstream_is_the_game_api_service (tests.test_components.TestHarbour.test_upstream_is_the_game_api_service)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 493, in setUp
+    self.deployment = only("harbour", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/harbour must hold exactly one Deployment, found 0
+
+----------------------------------------------------------------------
+Ran 80 tests in 9.677s
+
+FAILED (failures=10)
+exit 1
