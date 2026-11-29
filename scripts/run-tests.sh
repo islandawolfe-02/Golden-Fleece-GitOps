@@ -2,7 +2,14 @@
 # Usage: scripts/run-tests.sh all
 set -u
 cd "$(dirname "$0")/.."
+run_all() {
+  local failed=0 script
+  for script in check-repo-hygiene check-no-attribution check-no-secrets check-actions-pinned check-lf test-guards; do
+    bash "scripts/$script.sh" || failed=1
+  done
+  return "$failed"
+}
 case "${1:-all}" in
-  all) bash scripts/check-repo-hygiene.sh ;;
+  all) run_all ;;
   *) echo "usage: run-tests.sh all"; exit 2 ;;
 esac

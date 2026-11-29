@@ -1,0 +1,28 @@
+parent SHA: 3b02761 (main after step 0); executed on work laptop (WSL, 2026-11-29)
+RED (attempt 2): fixtures, test-guards.sh and wiring exist; the four guard scripts are moved aside. Attempt 1 (evidence/step-01-red-attempt1-vacuous.txt) wrongly passed because a missing script exits non-zero, so test-guards now requires exit 1
+$ bash scripts/run-tests.sh all
+PASS: .gitattributes forces eol=lf
+PASS: local git identity is the owner's noreply identity
+PASS: no git remote
+PASS: .gitignore has *.key
+PASS: .gitignore has *.pem
+PASS: .gitignore has *.crt
+PASS: .gitignore has updater-key*
+PASS: .gitignore has kubeconfig*
+PASS: evidence/ is not ignored
+PASS check-repo-hygiene
+bash: scripts/check-no-attribution.sh: No such file or directory
+bash: scripts/check-no-secrets.sh: No such file or directory
+bash: scripts/check-actions-pinned.sh: No such file or directory
+bash: scripts/check-lf.sh: No such file or directory
+FAIL: attribution (Co-Authored-By) gave exit 127 on a bad fixture (expected 1)
+FAIL: attribution (Generated with) gave exit 127 on a bad fixture (expected 1)
+FAIL: secrets (kind: Secret) gave exit 127 on a bad fixture (expected 1)
+FAIL: secrets (private key block) gave exit 127 on a bad fixture (expected 1)
+FAIL: secrets (ghp_ token) gave exit 127 on a bad fixture (expected 1)
+FAIL: secrets (github_pat_ token) gave exit 127 on a bad fixture (expected 1)
+FAIL: secrets (stringData) gave exit 127 on a bad fixture (expected 1)
+FAIL: actions pinned (@v4) gave exit 127 on a bad fixture (expected 1)
+FAIL: LF (CRLF file) gave exit 127 on a bad fixture (expected 1)
+FAIL test-guards: 9 failure(s)
+exit: 1
