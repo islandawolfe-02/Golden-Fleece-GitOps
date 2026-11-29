@@ -1,0 +1,29 @@
+parent SHA 61c2605 (docs/step-20-runbooks-and-mac-helpers)
+executed on work laptop (WSL, 2026-11-29)
+GREEN
+$ bash /mnt/c/tmp/g20.sh
+----------------------------------------------------------------------
+Ran 11 tests in 0.043s
+
+OK
+PASS check-repo-hygiene
+PASS check-no-attribution
+PASS check-no-secrets
+PASS check-actions-pinned
+FAIL check-lf: CRLF found in: /mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/adr/0009-ship-nginx-logs-to-loki.md
+PASS test-guards
+PASS test-policy
+PASS test-harness
+PASS check-bootstrap
+PASS test-bootstrap
+PASS test-netpol
+PASS test-components
+PASS test-grafana
+PASS test-egress
+PENDING check-no-placeholders: 11 placeholder digest line(s) in overlays/ (pin on the Mac with scripts/pin-first-digests.sh; the root app must not be applied before this passes)
+PASS test-promotion
+PASS test-apps
+PENDING check-action-shas-real: 9 Action pin(s) are still the all-zero placeholder (TBD (blocked: network); read the SHAs on the Mac before the first push)
+PASS test-ci
+PASS test-mac-helpers
+EXIT: 1

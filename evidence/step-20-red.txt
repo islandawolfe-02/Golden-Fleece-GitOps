@@ -1,0 +1,42 @@
+parent SHA 61c2605 (docs/step-20-runbooks-and-mac-helpers)
+executed on work laptop (WSL, 2026-11-29)
+RED: no docs, no helpers
+$ bash /mnt/c/tmp/r20.sh
+----------------------------------------------------------------------
+Ran 11 tests in 0.059s
+
+FAILED (failures=4, errors=14)
+FAIL: docs unit tests gave exit 1, wanted 0
+FAIL: dry-run exits 0 gave exit 127, wanted 0
+FAIL: dry-run prints a command for F1 (no 'netpol-probe-f1-')
+FAIL: dry-run prints a command for F2 (no 'netpol-probe-f2-')
+FAIL: dry-run prints a command for F5 (no 'netpol-probe-f5-')
+FAIL: dry-run prints a command for F6 (no 'netpol-probe-f6-')
+FAIL: dry-run prints a command for D1 (no 'netpol-probe-d1-')
+FAIL: dry-run prints a command for D3 (no 'netpol-probe-d3-')
+FAIL: dry-run prints a command for D4 (no 'netpol-probe-d4-')
+FAIL: dry-run prints a command for D8 (no 'netpol-probe-d8-')
+FAIL: dry-run prints kubectl commands (no 'kubectl run')
+PASS: dry-run called kubectl zero times
+PASS: dry-run uses no wildcard address
+FAIL: a real run without PROBE_IMAGE is refused gave exit 127, wanted 2
+FAIL: a real run without kubectl is pending (needs the Mac), not a pass gave exit 127, wanted 3
+FAIL: a probe that sees F reached and D blocked passes gave exit 127, wanted 0
+FAIL: a probe where a denied flow is reached fails gave exit 127, wanted 1
+FAIL: a probe that prints nothing is an error, not a pass gave exit 127, wanted 1
+FAIL: capture dry-run prints the target path and writes nothing gave exit 127, wanted 0
+FAIL: capture dry-run names the dated file (no '2026-01-02-demo.txt')
+PASS: dry-run created nothing
+FAIL: capture writes the file and returns the command's own exit gave exit 127, wanted 3
+grep: /tmp/mac helpers.4hve/mac/2026-01-02-demo.txt: No such file or directory
+FAIL: evidence file lacks 'executed on Mac (2026-01-02)'
+grep: /tmp/mac helpers.4hve/mac/2026-01-02-demo.txt: No such file or directory
+FAIL: evidence file lacks 'exit: 3'
+grep: /tmp/mac helpers.4hve/mac/2026-01-02-demo.txt: No such file or directory
+FAIL: evidence file lacks 'out'
+FAIL: capture never overwrites an existing evidence file gave exit 127, wanted 1
+FAIL: capture refuses to claim the Mac label on another OS gave exit 127, wanted 2
+FAIL: capture refuses a command that would print a Secret gave exit 127, wanted 2
+FAIL: capture refuses a name with a slash gave exit 127, wanted 2
+FAIL test-mac-helpers: 26 failure(s)
+EXIT: 0

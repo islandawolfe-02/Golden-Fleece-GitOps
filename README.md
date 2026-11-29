@@ -3,8 +3,58 @@
 The deploy repo for the Golden Fleece Quest capstone (P5): Kustomize manifests, Argo CD
 Applications, policy checks and runbooks.
 
-- Nothing is deployed from the work laptop. This repo is only edited and checked here; the owner
-  applies it to the minikube cluster on the Mac.
+- Nothing is deployed from the work laptop. This repo is only edited and checked there; the owner
+  applies it to the minikube cluster on the Mac. Every cluster command in this repo is for the owner to run on the
+  Mac, never from the work laptop.
 - No secrets are stored here. They are created by hand on the Mac.
 - The plan is `golden-fleece-gitops.md` in the base Capstone folder (build order in section 11).
-- Run the checks: `bash scripts/run-tests.sh all`.
+
+## The GitOps story in one paragraph
+
+The three repos build and publish images to GHCR. The Argo CD Image Updater (running in the cluster) watches the
+`release` tag of six allow-listed images and writes the new digest to the branch `image-updates` of this repo. The owner
+reviews that change in a pull request; CI (`validate`) checks it; merging it into `main` is the only thing that changes
+what runs. Argo CD watches `main`, and the root Application `p5-root` creates one child Application per component
+(`apps/`), each reading `overlays/mac/<component>`, which points at `base/<component>`. Nothing in CI touches the cluster.
+
+## Layout
+
+| Folder | What it holds |
+|---|---|
+| `bootstrap/` | applied once by hand on the Mac: Argo CD install, namespaces, projects, the root Application |
+| `apps/` | one Argo CD Application per component, with its sync wave |
+| `base/<component>/` | the hand-written manifests (probes, limits, policy) |
+| `overlays/mac/<component>/` | only the namespace and the image digests (the Image Updater writes here) |
+| `promotion/` | the allow-lists of image names |
+| `scripts/` `tests/` | the checks, with failing fixtures |
+| `docs/` | the runbooks: `bootstrap.md`, `rollback.md`, `private-switch.md`, `key-rotation-log.md` |
+| `evidence/` | recorded RED and GREEN output, `scan-results.md`, and `mac/` for runs on the Mac |
+| `adr/` | copies of the project's decision records |
+
+## Run the checks (work laptop or CI, no cluster needed)
+
+`bash scripts/run-tests.sh all` (from WSL). Lines starting with `PENDING` are not passes: they name what only the Mac
+or CI can finish (placeholder digests, placeholder Action SHAs).
+
+## Reach the game and Grafana (on the Mac only)
+
+Both commands bind to the loopback address only, so nothing on the Mac's network can reach them:
+
+```bash
+kubectl -n gf-frontend port-forward --address 127.0.0.1 svc/harbour 8443:443
+kubectl -n gf-observability port-forward --address 127.0.0.1 svc/grafana 3000:3000
+```
+
+Open the game at `https://localhost:8443` (the mkcert certificate is trusted by the Mac browser). Open Grafana at
+`http://127.0.0.1:3000`, **not** `http://localhost:3000`. Why: the game answers with an HSTS header (the browser rule
+"always use HTTPS for this name"), and HSTS applies to the name `localhost` on every port, so the browser would upgrade
+`http://localhost:3000` to HTTPS and fail. An IP address is not covered by HSTS.
+
+## Evidence from the Mac
+
+Wrap each Mac command so its output is kept with a label and never overwritten:
+
+```bash
+bash scripts/capture-evidence.sh <name> -- <command...>     # writes evidence/mac/<date>-<name>.txt
+PROBE_IMAGE=<digest-pinned image with nc> bash scripts/netpol-probe.sh   # V5; add --dry-run to only print
+```

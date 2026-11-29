@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Checks for the Mac helpers (step 20) without a cluster and without a Mac: the docs tests, the netpol probe in
+# --dry-run (it must print commands and run none) and with a FAKE kubectl, and capture-evidence with seams.
+set -u
+cd "$(dirname "$0")/.."
+WORK="$(mktemp -d "/tmp/mac helpers.XXXX")"  # a space in the path on purpose
+trap 'rm -rf "$WORK"' EXIT
+failures=0
+
+# expect_exit <label> <wanted> <command...>
+expect_exit() {
+  local label=$1 wanted=$2; shift 2
+  "$@" >"$WORK/last.txt" 2>&1; local status=$?
+  if [ "$status" -eq "$wanted" ]; then echo "PASS: $label (exit $status)"; else echo "FAIL: $label gave exit $status, wanted $wanted"; sed 's/^/    /' "$WORK/last.txt" | head -5; failures=$((failures + 1)); fi
+}
+expect_text() { # expect_text <label> <text>: the last command output must contain the text
+  if grep -qF -- "$2" "$WORK/last.txt"; then echo "PASS: $1"; else echo "FAIL: $1 (no '$2')"; failures=$((failures + 1)); fi
+}
+
+expect_exit "docs unit tests" 0 python3 -m unittest tests.test_docs
+
+# --- netpol-probe.sh ---
+# A fake kubectl: it records every call, and answers by the flow id inside the pod name (f = allowed, d = denied).
+mkdir -p "$WORK/fake"
+cat > "$WORK/fake/kubectl" <<'FAKE'
+#!/usr/bin/env bash
+echo "$*" >> "$FAKE_LOG"
+case "$FAKE_MODE:$*" in
+  silent:*) ;;
+  allreach:*) echo PROBE-REACHED ;;
+  right:*netpol-probe-f*) echo PROBE-REACHED ;;
+  right:*netpol-probe-d*) echo PROBE-BLOCKED ;;
+esac
+FAKE
+chmod +x "$WORK/fake/kubectl"
+probe() { env PATH="$WORK/fake:$PATH" FAKE_LOG="$WORK/kubectl.log" FAKE_MODE="$1" PROBE_IMAGE=example.invalid/probe@sha256:fake bash scripts/netpol-probe.sh; }
+
+: > "$WORK/kubectl.log"
+expect_exit "dry-run exits 0" 0 env PATH="$WORK/fake:$PATH" FAKE_LOG="$WORK/kubectl.log" bash scripts/netpol-probe.sh --dry-run
+for id in F1 F2 F5 F6 D1 D3 D4 D8; do expect_text "dry-run prints a command for $id" "netpol-probe-$(echo "$id" | tr 'A-Z' 'a-z')-"; done
+expect_text "dry-run prints kubectl commands" "kubectl run"
+[ ! -s "$WORK/kubectl.log" ] && echo "PASS: dry-run called kubectl zero times" || { echo "FAIL: dry-run called kubectl"; failures=$((failures + 1)); }
+grep -q "0\.0\.0\.0" "$WORK/last.txt" && { echo "FAIL: dry-run mentions 0.0.0.0"; failures=$((failures + 1)); } || echo "PASS: dry-run uses no wildcard address"
+
+expect_exit "a real run without PROBE_IMAGE is refused" 2 env -u PROBE_IMAGE PATH="$WORK/fake:$PATH" bash scripts/netpol-probe.sh
+expect_exit "a real run without kubectl is pending (needs the Mac), not a pass" 3 env PATH="/usr/bin:/bin" PROBE_IMAGE=x bash scripts/netpol-probe.sh
+expect_exit "a probe that sees F reached and D blocked passes" 0 probe right
+expect_exit "a probe where a denied flow is reached fails" 1 probe allreach
+expect_exit "a probe that prints nothing is an error, not a pass" 1 probe silent
+
+# --- capture-evidence.sh ---
+cap() { env CAPTURE_OS=Darwin CAPTURE_DATE=2026-01-02 EVIDENCE_DIR="$WORK/mac" bash scripts/capture-evidence.sh "$@"; }
+expect_exit "capture dry-run prints the target path and writes nothing" 0 cap --dry-run demo -- echo hi
+expect_text "capture dry-run names the dated file" "2026-01-02-demo.txt"
+[ ! -e "$WORK/mac" ] && echo "PASS: dry-run created nothing" || { echo "FAIL: dry-run created files"; failures=$((failures + 1)); }
+expect_exit "capture writes the file and returns the command's own exit" 3 cap demo -- sh -c 'echo out; exit 3'
+for text in "executed on Mac (2026-01-02)" "exit: 3" "out"; do
+  grep -qF -- "$text" "$WORK/mac/2026-01-02-demo.txt" && echo "PASS: evidence file holds '$text'" || { echo "FAIL: evidence file lacks '$text'"; failures=$((failures + 1)); }
+done
+expect_exit "capture never overwrites an existing evidence file" 1 cap demo -- echo again
+expect_exit "capture refuses to claim the Mac label on another OS" 2 env CAPTURE_OS=Linux EVIDENCE_DIR="$WORK/mac2" bash scripts/capture-evidence.sh other -- echo hi
+expect_exit "capture refuses a command that would print a Secret" 2 cap leaky -- kubectl get secret harbour-tls -o yaml
+expect_exit "capture refuses a name with a slash" 2 cap ../escape -- echo hi
+
+if [ "$failures" -eq 0 ]; then echo "PASS test-mac-helpers"; else echo "FAIL test-mac-helpers: $failures failure(s)"; exit 1; fi
