@@ -61,10 +61,7 @@ spec:
           image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store@sha256:0000000000000000000000000000000000000000000000000000000000000000
           env:
             - {name: GAME_DB, value: /data/game.db}  # the SQLite file on the PVC
-            # GQ6 = A (owner, 2026-11-29): the failure switch is on for the whole project. It fires only when a
-            # request carries the header X-Training-Failure, so it is inert for normal play (criterion 5 demo).
-            # It sits in base because overlays/mac holds only the namespace and the digests (plan 1.3).
-            - {name: TRAINING_FAILURES, value: "1"}
+            # The training-failure switch (GQ6) is not set here: the Mac overlay turns it on (overlays/mac/session-store).
             # 0.0.0.0 here is inside the pod only: the Service and the network policy decide who can reach it.
             - {name: ASPNETCORE_URLS, value: "http://0.0.0.0:8080"}
             # .NET tuning (plan 6): workstation GC, one processor, heap capped below the 192Mi limit

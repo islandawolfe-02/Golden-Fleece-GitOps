@@ -1,0 +1,4 @@
+parent SHA 087891b (main); branch feat/step-17-image-updater-and-promotion
+executed on work laptop (WSL, 2026-11-29)
+RED: tests/test_promotion.py added; no promotion/, overlays/, base/image-updater or scripts yet
+bash: /tmp/red.sh: No such file or directory
