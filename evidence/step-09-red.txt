@@ -1,0 +1,28 @@
+parent SHA d92cfbd (main); branch feat/step-09-grafana-and-dashboards
+executed on work laptop (WSL, 2026-11-29)
+RED: test-grafana.sh, TestGrafana; no check_grafana.py and no base/grafana yet
+FAIL: the real grafana folder passes gave exit 2, wanted 0
+cp: cannot stat 'base/grafana/.': No such file or directory
+FAIL: could not make the broken copy wrong-uid
+FAIL: a datasource uid other than academy-loki is caught gave exit 2, wanted 1
+cp: cannot stat 'base/grafana/.': No such file or directory
+FAIL: could not make the broken copy local-url
+FAIL: a datasource that is not the cluster Loki URL is caught gave exit 2, wanted 1
+cp: cannot stat 'base/grafana/.': No such file or directory
+FAIL: could not make the broken copy no-filter
+FAIL: a panel query without the request_id filter is caught gave exit 2, wanted 1
+cp: cannot stat 'base/grafana/.': No such file or directory
+FAIL: could not make the broken copy bad-json
+FAIL: a dashboard that is not valid JSON is caught gave exit 2, wanted 1
+cp: cannot stat 'base/grafana/.': No such file or directory
+FAIL: could not make the broken copy edited-supplied
+FAIL: an edited supplied dashboard is caught by its SHA-256 gave exit 2, wanted 1
+FAIL: a folder with no provisioning is caught gave exit 2, wanted 1
+PASS: a missing folder exits 2 (exit 2)
+FAIL test-grafana: 12 failure(s)
+test-grafana exit 1
+FAIL: component unit tests gave exit 1, wanted 0
+PASS: policy_check accepts base/loki (exit 0)
+PASS: policy_check accepts base/loki from a spaced folder (exit 0)
+FAIL test-components: 1 failure(s)
+test-components exit 1
