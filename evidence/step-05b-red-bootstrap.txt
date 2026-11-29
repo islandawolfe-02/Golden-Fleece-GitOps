@@ -1,0 +1,11 @@
+parent SHA 559aef1 (main); branch fix/step-05b-root-app-in-platform-project
+executed on work laptop (WSL, 2026-11-29)
+RED (part 2): the new rules run on the CURRENT bootstrap/ (unchanged yet)
+bootstrap/projects.yaml: AppProject/p5: rule=project-argocd-destination: destination namespace 'argocd' is allowed; only p5-platform may target it
+bootstrap/root-app.yaml: Application/p5-root: rule=app-destination: destination namespace 'argocd' is not one of gf-frontend, gf-backend, gf-egress, gf-external, gf-observability
+policy_check: 2 violation(s)
+policy_check bootstrap exit 1
+tests/fixtures/policy/bad-app-destination--root-in-p5.yaml: Application/p5-root: rule=app-destination: destination namespace 'argocd' is not one of gf-frontend, gf-backend, gf-egress, gf-external, gf-observability
+tests/fixtures/policy/bad-project-argocd-destination.yaml: AppProject/p5: rule=project-argocd-destination: destination namespace 'argocd' is allowed; only p5-platform may target it
+policy_check: 2 violation(s)
+policy_check new fixtures exit 1 (1 expected: the two bad ones)

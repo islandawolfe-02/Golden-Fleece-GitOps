@@ -25,7 +25,7 @@ metadata:
   name: p5-root
   namespace: argocd
 spec:
-  project: p5
+  project: p5-platform
   source:
     repoURL: https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
     path: base/loki

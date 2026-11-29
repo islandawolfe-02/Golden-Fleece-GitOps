@@ -8,7 +8,7 @@ metadata:
   namespace: argocd
   # No resources-finalizer: deleting this Application must never delete the children, their workloads or the PVC.
 spec:
-  project: p5
+  project: p5-platform  # step 5b: the root app targets argocd, so it lives in the platform project, never in p5
   source:
     repoURL: https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
     path: apps

@@ -191,9 +191,10 @@ def rule_app_project(doc):
 
 
 def rule_app_destination(doc):
-    # The root app and the platform project apply into argocd; every other app may only use the five namespaces.
+    # Step 5b (owner, security): only an Application in p5-platform (the root app and the Image Updater) may target
+    # argocd. A p5 app that could would be able to rewrite Argo CD itself, so the root app's name earns no exemption.
     allowed = list(P5_NAMESPACES)
-    if metadata_of(doc).get("name") == ROOT_APP_NAME or spec_of(doc).get("project") == PLATFORM_PROJECT:
+    if spec_of(doc).get("project") == PLATFORM_PROJECT:
         allowed.append(ARGO_NAMESPACE)
     destination = spec_of(doc).get("destination") or {}
     messages = []
@@ -276,6 +277,15 @@ def rule_project_namespace_whitelist(doc):
     return ["no namespaceResourceWhitelist (and no Secret blacklist): every namespaced kind, Secrets too, would be allowed"]
 
 
+def rule_project_argocd_destination(doc):
+    # Mirror of app-destination: the p5 project itself must not be allowed to deploy into argocd.
+    if metadata_of(doc).get("name") == PLATFORM_PROJECT:
+        return []
+    return ["destination namespace '%s' is allowed; only %s may target it" % (ARGO_NAMESPACE, PLATFORM_PROJECT)
+            for d in spec_of(doc).get("destinations") or []
+            if isinstance(d, dict) and d.get("namespace") in (ARGO_NAMESPACE, "*")]
+
+
 def rule_project_source_repos(doc):
     repos = spec_of(doc).get("sourceRepos") or []
     if len(repos) != 1 or not same_repo(repos[0]):
@@ -317,6 +327,7 @@ APPPROJECT_RULES = {
     "project-secret": rule_project_secret,
     "project-namespace-whitelist": rule_project_namespace_whitelist,
     "project-source-repos": rule_project_source_repos,
+    "project-argocd-destination": rule_project_argocd_destination,
 }
 
 

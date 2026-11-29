@@ -42,18 +42,26 @@ for name, doc in found.items():
         problems.append("namespace %s needs Pod Security enforce=baseline and warn=restricted" % name)
 
 # projects.yaml: the two AppProjects.
-projects = [d["metadata"]["name"] for d in load("projects.yaml") if d.get("kind") == "AppProject"]
-if sorted(projects) != ["p5", "p5-platform"]:
-    problems.append("projects.yaml must hold AppProjects p5 and p5-platform, found %s" % projects)
+project_docs = {d["metadata"]["name"]: d for d in load("projects.yaml") if d.get("kind") == "AppProject"}
+if sorted(project_docs) != ["p5", "p5-platform"]:
+    problems.append("projects.yaml must hold AppProjects p5 and p5-platform, found %s" % sorted(project_docs))
+else:
+    # Step 5b (owner, security): p5 deploys into the five namespaces only; argocd belongs to p5-platform alone.
+    def destination_names(name):
+        return sorted(d.get("namespace") for d in project_docs[name]["spec"].get("destinations") or [])
+    if destination_names("p5") != sorted(NAMESPACES):
+        problems.append("project p5 destinations must be exactly the five gf-* namespaces, found %s" % destination_names("p5"))
+    if destination_names("p5-platform") != ["argocd"]:
+        problems.append("project p5-platform destinations must be exactly argocd, found %s" % destination_names("p5-platform"))
 
-# root-app.yaml: one Application, p5-root, in project p5, reading apps/ on main.
+# root-app.yaml: one Application, p5-root, in project p5-platform (step 5b), reading apps/ on main.
 roots = [d for d in load("root-app.yaml") if d.get("kind") == "Application"]
 if len(roots) != 1 or roots[0]["metadata"]["name"] != "p5-root":
     problems.append("root-app.yaml must hold one Application named p5-root")
 else:
     spec = roots[0]["spec"]
-    if spec.get("project") != "p5" or spec["source"].get("path") != "apps" or spec["source"].get("targetRevision") != "main":
-        problems.append("p5-root must use project p5, path apps, targetRevision main")
+    if spec.get("project") != "p5-platform" or spec["source"].get("path") != "apps" or spec["source"].get("targetRevision") != "main":
+        problems.append("p5-root must use project p5-platform, path apps, targetRevision main")
 
 # argocd/kustomization.yaml: a remote base pinned by ?ref=, and the three GQ2 deletions.
 kfile = folder / "argocd" / "kustomization.yaml"

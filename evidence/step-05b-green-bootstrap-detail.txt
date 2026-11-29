@@ -1,0 +1,6 @@
+parent SHA 559aef1 (main); branch fix/step-05b-root-app-in-platform-project
+executed on work laptop (WSL, 2026-11-29)
+PASS: a root app in the wrong project is caught (exit 1)
+PASS: the root app back in project p5 (step 5b) is caught (exit 1)
+PASS: project p5 allowed to target argocd (step 5b) is caught (exit 1)
+PASS test-bootstrap

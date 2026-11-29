@@ -11,14 +11,14 @@ spec:
   # One repo only: a typo or a stolen link cannot make Argo read someone else's manifests.
   sourceRepos:
     - https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
-  # The five P5 namespaces, plus argocd so the root app can create the child Applications there.
+  # The five P5 namespaces ONLY (step 5b, owner decision, security): never argocd, or an app in this project could
+  # rewrite Argo CD itself. Only p5-platform below may target argocd.
   destinations:
     - {server: https://kubernetes.default.svc, namespace: gf-frontend}
     - {server: https://kubernetes.default.svc, namespace: gf-backend}
     - {server: https://kubernetes.default.svc, namespace: gf-egress}
     - {server: https://kubernetes.default.svc, namespace: gf-external}
     - {server: https://kubernetes.default.svc, namespace: gf-observability}
-    - {server: https://kubernetes.default.svc, namespace: argocd}
   # Allow-list, not block-list: without it Argo allows every namespaced kind, Secrets included.
   # A kind is added here only by a reviewed change.
   namespaceResourceWhitelist:
@@ -28,7 +28,6 @@ spec:
     - {group: "", kind: PersistentVolumeClaim}
     - {group: apps, kind: Deployment}
     - {group: networking.k8s.io, kind: NetworkPolicy}
-    - {group: argoproj.io, kind: Application}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
@@ -36,7 +35,7 @@ metadata:
   name: p5-platform
   namespace: argocd
 spec:
-  description: "The Image Updater only (the one place allowed to carry cluster-scoped kinds)."
+  description: "Platform apps only: the root app and the Image Updater (the one place allowed to carry cluster-scoped kinds and to target argocd)."
   sourceRepos:
     - https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
   destinations:
@@ -55,3 +54,5 @@ spec:
     - {group: apps, kind: Deployment}
     - {group: rbac.authorization.k8s.io, kind: Role}
     - {group: rbac.authorization.k8s.io, kind: RoleBinding}
+    # The root app creates one child Application per component in argocd (it moved here from p5, step 5b).
+    - {group: argoproj.io, kind: Application}
