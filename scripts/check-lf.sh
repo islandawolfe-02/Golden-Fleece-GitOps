@@ -3,10 +3,11 @@
 # Usage: check-lf.sh [folder]   (default: the repo root)
 set -u
 source "$(dirname "$0")/lib-guards.sh"
-root="$(guard_root "${1:-}")"
+root="$(guard_root "${1:-}")" || exit 2
 
-# -I skips binary files; the carriage return is passed as a real character.
-hits="$(list_repo_files "$root" | xargs -r grep -IlF "$(printf '\r')" 2>/dev/null)"
+# -I (inside files_matching) skips binary files; the carriage return is passed as a real character.
+hits="$(list_repo_files "$root" | files_matching -F -e "$(printf '\r')")"; scan_exit=$?
+if [ "$scan_exit" -ne 0 ]; then echo "FAIL check-lf: the scan itself failed"; exit 2; fi
 if [ -n "$hits" ]; then
   echo "FAIL check-lf: CRLF found in: $hits"
   exit 1
