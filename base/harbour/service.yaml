@@ -1,0 +1,17 @@
+# ClusterIP only: the player reaches it with kubectl port-forward (plan 8), so there is no NodePort or LoadBalancer.
+# 443 is the port people expect for HTTPS; the container listens on 8443 because a non-root user cannot bind below 1024.
+apiVersion: v1
+kind: Service
+metadata:
+  name: harbour
+  labels:
+    app.kubernetes.io/name: harbour
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: harbour
+  ports:
+    - name: https
+      port: 443
+      targetPort: 8443
