@@ -1,0 +1,21 @@
+parent SHA: b8f8d31
+executed on work laptop (WSL, 2026-11-29)
+step 2 RED: fixtures and test-policy.sh exist, scripts/policy_check.py does not
+command: bash scripts/test-policy.sh
+FAIL: emptydir-size-limit gave exit 2 or did not name rule=emptydir-size-limit
+FAIL: host-network gave exit 2 or did not name rule=host-network
+FAIL: host-path gave exit 2 or did not name rule=host-path
+FAIL: image-digest gave exit 2 or did not name rule=image-digest
+FAIL: log-shipper-readonly gave exit 2 or did not name rule=log-shipper-readonly
+FAIL: name-label gave exit 2 or did not name rule=name-label
+FAIL: privileged gave exit 2 or did not name rule=privileged
+FAIL: probes gave exit 2 or did not name rule=probes
+FAIL: recreate-with-pvc gave exit 2 or did not name rule=recreate-with-pvc
+FAIL: resources-cpu-request gave exit 2 or did not name rule=resources
+FAIL: resources gave exit 2 or did not name rule=resources
+FAIL: security-context gave exit 2 or did not name rule=security-context
+FAIL: service-account-token gave exit 2 or did not name rule=service-account-token
+FAIL: service-type gave exit 2 or did not name rule=service-type
+FAIL: good fixture was rejected
+FAIL test-policy: 15 failure(s)
+exit: 1

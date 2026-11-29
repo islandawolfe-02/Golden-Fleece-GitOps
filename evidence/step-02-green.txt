@@ -1,0 +1,45 @@
+parent SHA: b8f8d31 (branch test/step-02-workload-policy-rules; tree = the step commit)
+executed on work laptop (WSL, 2026-11-29)
+PyYAML 6.0.3 from the distro package python3-yaml 6.0.3-1build1 (already installed; nothing installed by me)
+command: bash scripts/run-tests.sh all
+PASS: .gitattributes forces eol=lf
+PASS: local git identity is the owner's noreply identity
+PASS: no git remote
+PASS: .gitignore has *.key
+PASS: .gitignore has *.pem
+PASS: .gitignore has *.crt
+PASS: .gitignore has updater-key*
+PASS: .gitignore has kubeconfig*
+PASS: evidence/ is not ignored
+PASS check-repo-hygiene
+PASS check-no-attribution
+PASS check-no-secrets
+PASS check-actions-pinned
+PASS check-lf
+PASS: attribution (Co-Authored-By) rejects its bad fixture
+PASS: attribution (Generated with) rejects its bad fixture
+PASS: secrets (kind: Secret) rejects its bad fixture
+PASS: secrets (private key block) rejects its bad fixture
+PASS: secrets (ghp_ token) rejects its bad fixture
+PASS: secrets (github_pat_ token) rejects its bad fixture
+PASS: secrets (stringData) rejects its bad fixture
+PASS: actions pinned (@v4) rejects its bad fixture
+PASS: LF (CRLF file) rejects its bad fixture
+PASS test-guards
+PASS: emptydir-size-limit rejected
+PASS: host-network rejected
+PASS: host-path rejected
+PASS: image-digest rejected
+PASS: log-shipper-readonly rejected
+PASS: name-label rejected
+PASS: privileged rejected
+PASS: probes rejected
+PASS: recreate-with-pvc rejected
+PASS: resources-cpu-request rejected
+PASS: resources rejected
+PASS: security-context rejected
+PASS: service-account-token rejected
+PASS: service-type rejected
+PASS: good fixture accepted
+PASS test-policy
+exit: 0
