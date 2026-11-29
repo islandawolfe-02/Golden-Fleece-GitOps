@@ -1,0 +1,9 @@
+parent SHA 822755a (main); branch feat/step-11-model
+executed on work laptop (WSL, 2026-11-29)
+RED: TestModel; no base/model yet
+
+----------------------------------------------------------------------
+Ran 33 tests in 2.062s
+
+FAILED (failures=8)
+exit 1
