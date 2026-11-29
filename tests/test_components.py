@@ -429,6 +429,63 @@ class TestHint(unittest.TestCase):
         self.assertEqual([8080], [p["port"] for p in service["spec"]["ports"]])
 
 
+class TestGameApi(unittest.TestCase):
+    """Step 15: game-api. Env names come from the services plan 3.1; the release label is NOT set here (GQ7 = A)."""
+
+    def setUp(self):
+        self.deployment = only("game-api", "Deployment")
+        self.pod = pod_spec(self.deployment)
+        self.container = self.pod["containers"][0]
+        self.env = {e["name"]: e.get("value") for e in self.container.get("env") or []}
+
+    def test_pod_is_labelled_for_the_network_policies_and_has_one_replica(self):
+        self.assertEqual(1, self.deployment["spec"]["replicas"])
+        self.assertEqual("game-api", self.deployment["spec"]["template"]["metadata"]["labels"][NAME])
+
+    def test_env_names_match_the_services_plan_and_point_at_cluster_services(self):
+        self.assertEqual("http://session-store.gf-backend.svc.cluster.local:8080", self.env["SESSION_STORE_URL"])
+        self.assertEqual("http://hint.gf-backend.svc.cluster.local:8080", self.env["HINT_URL"])
+        # the full path, because the supplied telemetry code posts to this URL as it is
+        self.assertEqual("http://collector.gf-observability.svc.cluster.local:4319/v1/action-spans", self.env["COLLECTOR_URL"])
+        self.assertEqual("p5-team-a", self.env["LAB_SESSION"])  # the same value as the other senders
+        for name in ("LAB_ENV", "TRAINING_FAILURES", "ASPNETCORE_URLS"):
+            self.assertIn(name, self.env)
+
+    def test_release_label_is_absent_because_the_image_carries_it(self):
+        # GQ7 = A: the label is baked into the image, so the digest and the X-Lab-Release header cannot disagree.
+        self.assertNotIn("RELEASE_LABEL", self.env)
+
+    def test_it_keeps_no_database_of_its_own(self):
+        # Sessions live in session-store; the game-api must not get GAME_DB or a volume that holds data.
+        self.assertNotIn("GAME_DB", self.env)
+        self.assertEqual([], [v for v in self.pod.get("volumes") or [] if "persistentVolumeClaim" in v])
+
+    def test_dotnet_is_tuned_for_the_memory_budget(self):
+        self.assertEqual("0", self.env["DOTNET_gcServer"])
+        self.assertEqual("1", self.env["DOTNET_PROCESSOR_COUNT"])
+        self.assertIn("DOTNET_GCHeapHardLimit", self.env)
+
+    def test_probes_readiness_on_health_liveness_on_healthz_startup_30_by_5(self):
+        self.assertEqual(("/health", 8080), (self.container["readinessProbe"]["httpGet"]["path"], self.container["readinessProbe"]["httpGet"]["port"]))
+        self.assertEqual(("/healthz", 8080), (self.container["livenessProbe"]["httpGet"]["path"], self.container["livenessProbe"]["httpGet"]["port"]))
+        startup = self.container["startupProbe"]
+        self.assertEqual(("/health", 30, 5), (startup["httpGet"]["path"], startup["failureThreshold"], startup["periodSeconds"]))
+
+    def test_limits_match_the_memory_budget(self):
+        resources = self.container["resources"]
+        self.assertEqual({"cpu": "50m", "memory": "96Mi"}, resources["requests"])
+        self.assertEqual({"cpu": "500m", "memory": "192Mi"}, resources["limits"])
+
+    def test_image_is_pinned_by_digest_form_and_is_the_services_game_api(self):
+        self.assertRegex(self.container["image"], r"golden-fleece-quest-services/game-api@sha256:[0-9a-f]{64}$")
+
+    def test_service_is_cluster_ip_on_8080(self):
+        service = only("game-api", "Service")
+        self.assertEqual("ClusterIP", service["spec"].get("type", "ClusterIP"))
+        self.assertEqual("game-api", service["spec"]["selector"][NAME])
+        self.assertEqual([8080], [p["port"] for p in service["spec"]["ports"]])
+
+
 class TestWorkloadsMatchTheFlowData(unittest.TestCase):
     """Plan 1.3: a Deployment's label and ports must appear in tests/flows.yaml, so workloads and policies cannot drift."""
 

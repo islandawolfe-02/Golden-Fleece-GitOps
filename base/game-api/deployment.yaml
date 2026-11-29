@@ -1,0 +1,82 @@
+# Game API: rules, request checks and the calls to session-store, hint and the collector (plan 2).
+# Stateless: the sessions live in session-store, so no volume. No namespace here: overlays/mac sets gf-backend.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: game-api
+  labels:
+    app.kubernetes.io/name: game-api
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: game-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: game-api  # the network policies select on this label
+        app.kubernetes.io/part-of: golden-fleece
+    spec:
+      automountServiceAccountToken: false  # no P5 pod talks to the Kubernetes API
+      securityContext:
+        runAsNonRoot: true
+        # TBD (blocked: services repo): the game-api Containerfile does not exist yet. 10001 is a placeholder user id
+        # (a number, so runAsNonRoot can be checked); replace with the numeric APP_UID of the pinned image.
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: game-api
+          # Bootstrap placeholder digest (sha256 followed by 64 zeros), plan 3.5: the real digest is
+          # TBD (blocked: network), pending scan. check-no-placeholders (step 17) must pass before the root app is applied.
+          image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/game-api@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          env:
+            # Env names are the services plan 3.1. Full cluster names, so they work without search-domain luck.
+            - {name: SESSION_STORE_URL, value: "http://session-store.gf-backend.svc.cluster.local:8080"}
+            - {name: HINT_URL, value: "http://hint.gf-backend.svc.cluster.local:8080"}
+            # The full path, because the supplied telemetry code posts to this URL exactly as written.
+            - {name: COLLECTOR_URL, value: "http://collector.gf-observability.svc.cluster.local:4319/v1/action-spans"}
+            - {name: LAB_ENV, value: mac}  # a label on the spans: where this ran
+            - {name: LAB_SESSION, value: p5-team-a}  # synthetic; must equal the other senders so the Loki label matches
+            # GQ6: the training failure switch stays on so criterion 5 can inject a failed save. The overlay can change it.
+            - {name: TRAINING_FAILURES, value: "1"}
+            # RELEASE_LABEL is deliberately NOT set (GQ7 = A): the image carries its own label, so the label and the
+            # digest being run can never disagree.
+            # 0.0.0.0 here is inside the pod only: the Service and the network policy decide who can reach it.
+            - {name: ASPNETCORE_URLS, value: "http://0.0.0.0:8080"}
+            # .NET tuning (plan 6): workstation GC, one processor, heap capped below the 192Mi limit
+            # (0x6000000 = 96 MiB, a starting guess, TBD measure with kubectl top).
+            - {name: DOTNET_gcServer, value: "0"}
+            - {name: DOTNET_PROCESSOR_COUNT, value: "1"}
+            - {name: DOTNET_GCHeapHardLimit, value: "0x6000000"}
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}  # plan 6: 8a estimate 0.1 to 0.2 GiB per .NET service
+            limits: {cpu: 500m, memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true  # it writes nothing to disk except the .NET temp folder below
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+          # /healthz is process-only, so a slow session-store or hint restarts nothing; /health is the readiness check.
+          startupProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+            periodSeconds: 20
+            failureThreshold: 3
+      volumes:
+        - name: tmp  # .NET needs a writable temp folder on a read-only root
+          emptyDir:
+            sizeLimit: 16Mi

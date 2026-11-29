@@ -1,0 +1,108 @@
+parent SHA aa16f8e (main); branch feat/step-15-game-api
+executed on work laptop (WSL, 2026-11-29)
+RED: TestGameApi added; no base/game-api yet
+................FFFFFFFFF.............................................
+======================================================================
+FAIL: test_dotnet_is_tuned_for_the_memory_budget (tests.test_components.TestGameApi.test_dotnet_is_tuned_for_the_memory_budget)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 436, in setUp
+    self.deployment = only("game-api", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/game-api must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_env_names_match_the_services_plan_and_point_at_cluster_services (tests.test_components.TestGameApi.test_env_names_match_the_services_plan_and_point_at_cluster_services)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 436, in setUp
+    self.deployment = only("game-api", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/game-api must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_image_is_pinned_by_digest_form_and_is_the_services_game_api (tests.test_components.TestGameApi.test_image_is_pinned_by_digest_form_and_is_the_services_game_api)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 436, in setUp
+    self.deployment = only("game-api", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/game-api must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_it_keeps_no_database_of_its_own (tests.test_components.TestGameApi.test_it_keeps_no_database_of_its_own)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 436, in setUp
+    self.deployment = only("game-api", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/game-api must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_limits_match_the_memory_budget (tests.test_components.TestGameApi.test_limits_match_the_memory_budget)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 436, in setUp
+    self.deployment = only("game-api", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/game-api must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_pod_is_labelled_for_the_network_policies_and_has_one_replica (tests.test_components.TestGameApi.test_pod_is_labelled_for_the_network_policies_and_has_one_replica)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 436, in setUp
+    self.deployment = only("game-api", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/game-api must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_probes_readiness_on_health_liveness_on_healthz_startup_30_by_5 (tests.test_components.TestGameApi.test_probes_readiness_on_health_liveness_on_healthz_startup_30_by_5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 436, in setUp
+    self.deployment = only("game-api", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/game-api must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_release_label_is_absent_because_the_image_carries_it (tests.test_components.TestGameApi.test_release_label_is_absent_because_the_image_carries_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 436, in setUp
+    self.deployment = only("game-api", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/game-api must hold exactly one Deployment, found 0
+
+======================================================================
+FAIL: test_service_is_cluster_ip_on_8080 (tests.test_components.TestGameApi.test_service_is_cluster_ip_on_8080)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 436, in setUp
+    self.deployment = only("game-api", "Deployment")
+                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/game-api must hold exactly one Deployment, found 0
+
+----------------------------------------------------------------------
+Ran 70 tests in 2.908s
+
+FAILED (failures=9)
+exit 1
