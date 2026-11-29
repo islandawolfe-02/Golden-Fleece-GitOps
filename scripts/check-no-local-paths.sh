@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Guard (step 20b): tracked text must not name a personal folder: a Windows user path (C:\Users\...), a WSL one
-# (/mnt/c/Users/...) or /home/<name>/. A placeholder such as /home/<user>/ is fine.
+# Guard (step 20b): tracked text must not name a personal folder: a Windows user path, a WSL user path, or a Linux
+# home folder with a real name in it. A placeholder in angle brackets is fine.
+# One letter of each phrase is bracketed in the pattern so this file does not match itself (as in check-no-attribution).
 # Usage: check-no-local-paths.sh [folder]   no argument: every tracked file outside tests/fixtures.
 # Exit 0 clean, 1 found, 2 the scan itself failed.
 set -u
-PATTERN='[A-Za-z]:[\/]+Users[\/]|/mnt/[a-z]/Users/|/home/[^<[:space:]/]+/'
+PATTERN='[A-Za-z]:[\/]+User[s][\/]|/mnt/[a-z]/User[s]/|/hom[e]/[^<[:space:]/]+/'
 source "$(dirname "$0")/lib-guards.sh"
 
 if [ -n "${1:-}" ]; then
