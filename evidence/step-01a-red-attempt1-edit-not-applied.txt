@@ -1,0 +1,15 @@
+parent SHA: 265f588
+executed on work laptop (WSL, 2026-11-29)
+step 1a RED: guards scan nothing under a path with a space; quoted pin, docker:// and tracked-file attribution not handled
+command: bash scripts/test-guards.sh
+PASS: attribution (Co-Authored-By) rejects its bad fixture
+PASS: attribution (Generated with) rejects its bad fixture
+PASS: secrets (kind: Secret) rejects its bad fixture
+PASS: secrets (private key block) rejects its bad fixture
+PASS: secrets (ghp_ token) rejects its bad fixture
+PASS: secrets (github_pat_ token) rejects its bad fixture
+PASS: secrets (stringData) rejects its bad fixture
+PASS: actions pinned (@v4) rejects its bad fixture
+PASS: LF (CRLF file) rejects its bad fixture
+PASS test-guards
+exit: 0

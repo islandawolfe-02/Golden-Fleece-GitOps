@@ -5,7 +5,7 @@
 # The patterns are written as regexes so this file does not match itself.
 set -u
 source "$(dirname "$0")/lib-guards.sh"
-root="$(guard_root "${1:-}")"
+root="$(guard_root "${1:-}")" || exit 2
 
 PATTERNS=(
   'kind:[[:space:]]*Secret'
@@ -17,7 +17,8 @@ PATTERNS=(
 
 failures=0
 for pattern in "${PATTERNS[@]}"; do
-  hits="$(list_repo_files "$root" | xargs -r grep -IlE -e "$pattern" 2>/dev/null)"
+  hits="$(list_repo_files "$root" | files_matching -E -e "$pattern")"; scan_exit=$?
+  if [ "$scan_exit" -ne 0 ]; then echo "FAIL check-no-secrets: the scan itself failed"; exit 2; fi
   if [ -n "$hits" ]; then
     echo "FAIL: pattern '$pattern' found in: $hits"
     failures=$((failures + 1))

@@ -1,0 +1,30 @@
+parent SHA: 54c23f4
+executed on work laptop (WSL, 2026-11-29)
+step 1a RED (policy checker gaps): container overrides, pod-bearing kinds, empty spec, empty folder
+command: bash scripts/test-policy.sh
+PASS: emptydir-size-limit rejected
+FAIL: host-network--cronjob gave exit 0 or did not name rule=host-network (or crashed)
+FAIL: host-network--list gave exit 0 or did not name rule=host-network (or crashed)
+FAIL: host-network--pod gave exit 0 or did not name rule=host-network (or crashed)
+FAIL: host-network--replicaset gave exit 0 or did not name rule=host-network (or crashed)
+PASS: host-network rejected
+PASS: host-path rejected
+PASS: image-digest rejected
+PASS: log-shipper-readonly rejected
+PASS: name-label rejected
+PASS: privileged rejected
+PASS: probes rejected
+PASS: recreate-with-pvc rejected
+PASS: resources-cpu-request rejected
+PASS: resources rejected
+FAIL: security-context--container-root gave exit 0 or did not name rule=security-context (or crashed)
+PASS: security-context--container-seccomp rejected
+PASS: security-context rejected
+FAIL: service-account-token--empty-spec gave exit 1 or did not name rule=service-account-token (or crashed)
+PASS: service-account-token rejected
+PASS: service-type rejected
+FAIL: unsupported-kind gave exit 0 or did not name rule=unsupported-kind (or crashed)
+PASS: good fixture accepted
+FAIL: a folder with no manifests gave exit 0 (expected 2)
+FAIL test-policy: 8 failure(s)
+exit: 1

@@ -1,0 +1,29 @@
+parent SHA: 265f588
+executed on work laptop (WSL, 2026-11-29)
+step 1a RED: guards scan nothing under a path with a space; quoted pin, docker:// and tracked-file attribution not handled
+command: bash scripts/test-guards.sh
+PASS: attribution (co-author line) rejects its bad fixture
+PASS: attribution (generated-with line) rejects its bad fixture
+FAIL: attribution (tracked file) gave exit 0 on a bad fixture (expected 1)
+PASS: secrets (kind: Secret) rejects its bad fixture
+PASS: secrets (private key block) rejects its bad fixture
+PASS: secrets (ghp_ token) rejects its bad fixture
+PASS: secrets (github_pat_ token) rejects its bad fixture
+PASS: secrets (stringData) rejects its bad fixture
+PASS: actions pinned (@v4) rejects its bad fixture
+PASS: actions pinned (docker://tag) rejects its bad fixture
+FAIL: actions pinned (quoted SHA) was rejected
+PASS: LF (CRLF file) rejects its bad fixture
+FAIL: check-no-secrets in a spaced folder (secret-kind) gave exit 0 on a bad fixture (expected 1)
+FAIL: check-no-secrets in a spaced folder (secret-key) gave exit 0 on a bad fixture (expected 1)
+FAIL: check-no-secrets in a spaced folder (secret-ghp) gave exit 0 on a bad fixture (expected 1)
+FAIL: check-no-secrets in a spaced folder (secret-pat) gave exit 0 on a bad fixture (expected 1)
+FAIL: check-no-secrets in a spaced folder (secret-stringdata) gave exit 0 on a bad fixture (expected 1)
+FAIL: check-lf in a spaced folder (crlf) gave exit 0 on a bad fixture (expected 1)
+PASS: check-actions-pinned in a spaced folder (unpinned) rejects its bad fixture
+PASS: check-actions-pinned in a spaced folder (unpinned-docker) rejects its bad fixture
+FAIL: check-no-attribution in a spaced folder (attribution-files) gave exit 0 on a bad fixture (expected 1)
+PASS: policy checker rejects a bad fixture in a spaced folder
+PASS: policy checker (good.yaml in a spaced folder) accepted
+FAIL test-guards: 9 failure(s)
+exit: 1

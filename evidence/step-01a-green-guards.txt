@@ -1,0 +1,59 @@
+parent SHA: 265f588
+executed on work laptop (WSL, 2026-11-29)
+step 1a GREEN (guards part)
+command: bash scripts/run-tests.sh all
+PASS: .gitattributes forces eol=lf
+PASS: local git identity is the owner's noreply identity
+PASS: no git remote
+PASS: .gitignore has *.key
+PASS: .gitignore has *.pem
+PASS: .gitignore has *.crt
+PASS: .gitignore has updater-key*
+PASS: .gitignore has kubeconfig*
+PASS: evidence/ is not ignored
+PASS check-repo-hygiene
+PASS check-no-attribution
+PASS check-no-secrets
+PASS check-actions-pinned
+PASS check-lf
+PASS: attribution (co-author line) rejects its bad fixture
+PASS: attribution (generated-with line) rejects its bad fixture
+PASS: attribution (tracked file) rejects its bad fixture
+PASS: secrets (Secret manifest) rejects its bad fixture
+PASS: secrets (private key block) rejects its bad fixture
+PASS: secrets (ghp_ token) rejects its bad fixture
+PASS: secrets (github_pat_ token) rejects its bad fixture
+PASS: secrets (stringData) rejects its bad fixture
+PASS: actions pinned (@v4) rejects its bad fixture
+PASS: actions pinned (docker://tag) rejects its bad fixture
+PASS: actions pinned (quoted SHA) accepted
+PASS: LF (CRLF file) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-kind) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-key) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-ghp) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-pat) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-stringdata) rejects its bad fixture
+PASS: check-lf in a spaced folder (crlf) rejects its bad fixture
+PASS: check-actions-pinned in a spaced folder (unpinned) rejects its bad fixture
+PASS: check-actions-pinned in a spaced folder (unpinned-docker) rejects its bad fixture
+PASS: check-no-attribution in a spaced folder (attribution-files) rejects its bad fixture
+PASS: policy checker rejects a bad fixture in a spaced folder
+PASS: policy checker (good.yaml in a spaced folder) accepted
+PASS test-guards
+PASS: emptydir-size-limit rejected
+PASS: host-network rejected
+PASS: host-path rejected
+PASS: image-digest rejected
+PASS: log-shipper-readonly rejected
+PASS: name-label rejected
+PASS: privileged rejected
+PASS: probes rejected
+PASS: recreate-with-pvc rejected
+PASS: resources-cpu-request rejected
+PASS: resources rejected
+PASS: security-context rejected
+PASS: service-account-token rejected
+PASS: service-type rejected
+PASS: good fixture accepted
+PASS test-policy
+exit: 0

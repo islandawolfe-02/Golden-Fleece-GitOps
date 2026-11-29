@@ -1,0 +1,15 @@
+# Bad on purpose: a kind: List holding a Pod with hostNetwork; every item is checked
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: demo
+      labels:
+        app.kubernetes.io/name: demo
+    spec:
+      hostNetwork: true
+      containers:
+        - name: app
+          image: ghcr.io/example/demo@sha256:0000000000000000000000000000000000000000000000000000000000000001

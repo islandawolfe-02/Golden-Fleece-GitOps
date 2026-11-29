@@ -1,0 +1,68 @@
+parent SHA: 265f588
+executed on work laptop (WSL, 2026-11-29)
+step 1a GREEN (guards part)
+command: bash scripts/run-tests.sh all
+PASS: .gitattributes forces eol=lf
+PASS: local git identity is the owner's noreply identity
+PASS: no git remote
+PASS: .gitignore has *.key
+PASS: .gitignore has *.pem
+PASS: .gitignore has *.crt
+PASS: .gitignore has updater-key*
+PASS: .gitignore has kubeconfig*
+PASS: evidence/ is not ignored
+PASS check-repo-hygiene
+scripts/lib-guards.sh: line 12: syntax error near unexpected token `('
+scripts/lib-guards.sh: line 12: `  find "$1" \(( -path "$1/.git" -o -path "$1/tests/fixtures" -o -path "$1/evidence" )\) -prune -o -type f -print0'
+scripts/check-no-attribution.sh: line 22: files_matching: command not found
+FAIL check-no-attribution: the scan itself failed
+scripts/lib-guards.sh: line 12: syntax error near unexpected token `('
+scripts/lib-guards.sh: line 12: `  find "$1" \(( -path "$1/.git" -o -path "$1/tests/fixtures" -o -path "$1/evidence" )\) -prune -o -type f -print0'
+scripts/check-no-secrets.sh: line 8: guard_root: command not found
+scripts/lib-guards.sh: line 12: syntax error near unexpected token `('
+scripts/lib-guards.sh: line 12: `  find "$1" \(( -path "$1/.git" -o -path "$1/tests/fixtures" -o -path "$1/evidence" )\) -prune -o -type f -print0'
+scripts/check-actions-pinned.sh: line 7: guard_root: command not found
+scripts/lib-guards.sh: line 12: syntax error near unexpected token `('
+scripts/lib-guards.sh: line 12: `  find "$1" \(( -path "$1/.git" -o -path "$1/tests/fixtures" -o -path "$1/evidence" )\) -prune -o -type f -print0'
+scripts/check-lf.sh: line 6: guard_root: command not found
+PASS: attribution (co-author line) rejects its bad fixture
+PASS: attribution (generated-with line) rejects its bad fixture
+FAIL: attribution (tracked file) gave exit 2 on a bad fixture (expected 1)
+FAIL: secrets (Secret manifest) gave exit 2 on a bad fixture (expected 1)
+FAIL: secrets (private key block) gave exit 2 on a bad fixture (expected 1)
+FAIL: secrets (ghp_ token) gave exit 2 on a bad fixture (expected 1)
+FAIL: secrets (github_pat_ token) gave exit 2 on a bad fixture (expected 1)
+FAIL: secrets (stringData) gave exit 2 on a bad fixture (expected 1)
+FAIL: actions pinned (@v4) gave exit 2 on a bad fixture (expected 1)
+FAIL: actions pinned (docker://tag) gave exit 2 on a bad fixture (expected 1)
+FAIL: actions pinned (quoted SHA) was rejected
+FAIL: LF (CRLF file) gave exit 2 on a bad fixture (expected 1)
+FAIL: check-no-secrets in a spaced folder (secret-kind) gave exit 2 on a bad fixture (expected 1)
+FAIL: check-no-secrets in a spaced folder (secret-key) gave exit 2 on a bad fixture (expected 1)
+FAIL: check-no-secrets in a spaced folder (secret-ghp) gave exit 2 on a bad fixture (expected 1)
+FAIL: check-no-secrets in a spaced folder (secret-pat) gave exit 2 on a bad fixture (expected 1)
+FAIL: check-no-secrets in a spaced folder (secret-stringdata) gave exit 2 on a bad fixture (expected 1)
+FAIL: check-lf in a spaced folder (crlf) gave exit 2 on a bad fixture (expected 1)
+FAIL: check-actions-pinned in a spaced folder (unpinned) gave exit 2 on a bad fixture (expected 1)
+FAIL: check-actions-pinned in a spaced folder (unpinned-docker) gave exit 2 on a bad fixture (expected 1)
+FAIL: check-no-attribution in a spaced folder (attribution-files) gave exit 2 on a bad fixture (expected 1)
+PASS: policy checker rejects a bad fixture in a spaced folder
+PASS: policy checker (good.yaml in a spaced folder) accepted
+FAIL test-guards: 19 failure(s)
+PASS: emptydir-size-limit rejected
+PASS: host-network rejected
+PASS: host-path rejected
+PASS: image-digest rejected
+PASS: log-shipper-readonly rejected
+PASS: name-label rejected
+PASS: privileged rejected
+PASS: probes rejected
+PASS: recreate-with-pvc rejected
+PASS: resources-cpu-request rejected
+PASS: resources rejected
+PASS: security-context rejected
+PASS: service-account-token rejected
+PASS: service-type rejected
+PASS: good fixture accepted
+PASS test-policy
+exit: 1
