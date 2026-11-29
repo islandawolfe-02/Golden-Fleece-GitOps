@@ -37,20 +37,26 @@ expect_exit "install-tools refuses a platform missing from the lock" 1 env TOOLS
 mkdir -p "$WORK/no-overlays"
 expect_exit "build-all fails with no overlay" 1 env OVERLAYS_DIR="$WORK/no-overlays" bash scripts/build-all.sh
 if [ ! -x .tools/kustomize ]; then
-  mkdir -p "$WORK/one/dev" && echo "resources: []" > "$WORK/one/dev/kustomization.yaml"
+  mkdir -p "$WORK/one/mac/dev" && echo "resources: []" > "$WORK/one/mac/dev/kustomization.yaml"
   expect_exit "build-all is pending (not passed) without the tools" 3 env OVERLAYS_DIR="$WORK/one" bash scripts/build-all.sh
 fi
 
 # build-all with stub tools (TOOLS_DIR and GOLDEN_DIR seams): it must not pass without a golden file,
 # and it must not tell kubeconform to ignore missing schemas (that lets an unknown kind pass unchecked).
-mkdir -p "$WORK/stub" "$WORK/two/dev" "$WORK/golden-empty" "$WORK/golden-ok"
-echo "resources: []" > "$WORK/two/dev/kustomization.yaml"
+mkdir -p "$WORK/stub" "$WORK/two/mac/dev" "$WORK/two/mac/web" "$WORK/golden-empty" "$WORK/golden-ok" "$WORK/golden-half" "$WORK/flat/dev"
+echo "resources: []" > "$WORK/two/mac/dev/kustomization.yaml"
+echo "resources: []" > "$WORK/two/mac/web/kustomization.yaml"
+echo "resources: []" > "$WORK/flat/dev/kustomization.yaml"
 printf '#!/bin/sh\necho "kind: ConfigMap"\n' > "$WORK/stub/kustomize"
 printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = "-ignore-missing-schemas" ] && { echo "forbidden flag"; exit 9; }; done\ncat >/dev/null\n' > "$WORK/stub/kubeconform"
 chmod +x "$WORK/stub/kustomize" "$WORK/stub/kubeconform"
-echo "kind: ConfigMap" > "$WORK/golden-ok/dev.yaml"
+echo "kind: ConfigMap" > "$WORK/golden-ok/dev.yaml"; echo "kind: ConfigMap" > "$WORK/golden-ok/web.yaml"
+echo "kind: ConfigMap" > "$WORK/golden-half/dev.yaml"
 stub_build() { env TOOLS_DIR="$WORK/stub" OVERLAYS_DIR="$WORK/two" GOLDEN_DIR="$1" bash scripts/build-all.sh; }
 expect_exit "build-all fails when an overlay has no golden file" 1 stub_build "$WORK/golden-empty"
+# Layout is overlays/<installation>/<component>: every component must be rendered, so one missing golden file fails.
+expect_exit "build-all renders every component (a second component without a golden file fails)" 1 stub_build "$WORK/golden-half"
+expect_exit "build-all does not accept the old flat layout (overlays/<name>/kustomization.yaml)" 1 env TOOLS_DIR="$WORK/stub" OVERLAYS_DIR="$WORK/flat" GOLDEN_DIR="$WORK/golden-ok" bash scripts/build-all.sh
 expect_exit "build-all passes with a golden file and no ignore-missing-schemas flag" 0 stub_build "$WORK/golden-ok"
 
 expect_exit "golden: only a digest differs, so it passes" 0 bash scripts/golden-diff.sh "$SAMPLES/demo.yaml" "$SAMPLES/demo-new-digest.yaml"

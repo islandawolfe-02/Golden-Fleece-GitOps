@@ -33,9 +33,11 @@ spec:
           # TBD (blocked: network), pending scan. check-no-placeholders (step 17) must pass before the root app is applied.
           image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/collector@sha256:0000000000000000000000000000000000000000000000000000000000000000
           # Flags of the supplied collector.py. Without --loki it would run as a local mock, which is not Grafana
-          # evidence, so --loki is always set. GAP for the services plan: the Containerfile ENTRYPOINT and the
-          # owned flag that makes it listen on all interfaces (the supplied code binds 127.0.0.1 only, so a
-          # Service could not reach it). TBD (blocked: services repo): add that flag here once it exists.
+          # evidence, so --loki is always set. GAP for the services plan: the Containerfile ENTRYPOINT is still TBD.
+          env:
+            # Owned change O19 (backend step 11b): the collector binds 127.0.0.1 by default, so a Service could not
+            # reach it. 0.0.0.0 is set here, inside the pod only (the network policy decides who may call it).
+            - {name: LISTEN_HOST, value: "0.0.0.0"}
           args:
             - --port
             - "4319"

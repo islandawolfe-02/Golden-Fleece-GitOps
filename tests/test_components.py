@@ -188,6 +188,11 @@ class TestCollector(unittest.TestCase):
     def test_image_is_pinned_by_digest_form_and_is_the_services_collector(self):
         self.assertRegex(self.container["image"], r"golden-fleece-quest-services/collector@sha256:[0-9a-f]{64}$")
 
+    def test_listens_on_all_interfaces_inside_the_pod(self):
+        # Backend step 11b (O19): the collector binds 127.0.0.1 unless LISTEN_HOST says otherwise, and a Service
+        # cannot reach a loopback-only pod.
+        self.assertIn({"name": "LISTEN_HOST", "value": "0.0.0.0"}, self.container["env"])
+
     def test_service_is_cluster_ip_on_4319(self):
         service = only("collector", "Service")
         self.assertEqual("ClusterIP", service["spec"].get("type", "ClusterIP"))
@@ -224,6 +229,10 @@ class TestModel(unittest.TestCase):
     def test_the_mode_is_one_the_supplied_server_accepts_and_the_deadline_is_400(self):
         self.assertIn(self.settings["HINT_MODE"], ("success", "validation", "timeout"))
         self.assertEqual("400", self.settings["HINT_DEADLINE_MS"])  # the gateway read timeout (300 ms) sits below it
+
+    def test_listens_on_all_interfaces_inside_the_pod(self):
+        # Backend step 11b (O19): without LISTEN_HOST the model binds 127.0.0.1 and the gateway cannot reach it.
+        self.assertEqual("0.0.0.0", self._env_entry("LISTEN_HOST")["value"])
 
     def test_port_is_5056(self):
         self.assertEqual("5056", self._env_entry("HINT_PORT")["value"])
