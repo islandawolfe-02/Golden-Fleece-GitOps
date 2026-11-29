@@ -1,0 +1,321 @@
+parent SHA: 312207efa44ea3508160ce276f0ee655e986d105
+executed on work laptop (WSL, 2026-11-29)
+command: git rev-parse HEAD; bash scripts/run-tests.sh all
+312207efa44ea3508160ce276f0ee655e986d105
+PASS: .gitattributes forces eol=lf
+PASS: local git identity is the owner's noreply identity
+PASS: no git remote
+PASS: .gitignore has *.key
+PASS: .gitignore has *.pem
+PASS: .gitignore has *.crt
+PASS: .gitignore has updater-key*
+PASS: .gitignore has kubeconfig*
+PASS: evidence/ is not ignored
+PASS check-repo-hygiene
+PASS check-no-attribution
+PASS check-no-secrets
+PASS check-no-local-paths
+PASS check-actions-pinned
+PASS check-lf
+PASS: attribution (co-author line) rejects its bad fixture
+PASS: attribution (generated-with line) rejects its bad fixture
+PASS: attribution (tracked file) rejects its bad fixture
+PASS: secrets (Secret manifest) rejects its bad fixture
+PASS: secrets (private key block) rejects its bad fixture
+PASS: secrets (ghp_ token) rejects its bad fixture
+PASS: secrets (github_pat_ token) rejects its bad fixture
+PASS: secrets (stringData) rejects its bad fixture
+PASS: actions pinned (@v4) rejects its bad fixture
+PASS: actions pinned (docker://tag) rejects its bad fixture
+PASS: actions pinned (quoted SHA) accepted
+PASS: LF (CRLF file) rejects its bad fixture
+PASS: local paths (Windows user folder) rejects its bad fixture
+PASS: local paths (WSL user folder) rejects its bad fixture
+PASS: local paths (/home/<name>/) rejects its bad fixture
+PASS: local paths (placeholders only) accepted
+PASS: local paths (this repo, the guard must not match itself) accepted
+PASS: check-no-secrets in a spaced folder (secret-kind) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-key) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-ghp) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-pat) rejects its bad fixture
+PASS: check-no-secrets in a spaced folder (secret-stringdata) rejects its bad fixture
+PASS: check-lf in a spaced folder (crlf) rejects its bad fixture
+PASS: check-actions-pinned in a spaced folder (unpinned) rejects its bad fixture
+PASS: check-actions-pinned in a spaced folder (unpinned-docker) rejects its bad fixture
+PASS: check-no-attribution in a spaced folder (attribution-files) rejects its bad fixture
+PASS: policy checker rejects a bad fixture in a spaced folder
+PASS: policy checker (good.yaml in a spaced folder) accepted
+PASS: policy checker rejects app-destination in a spaced folder
+PASS: policy checker rejects app-destination in a spaced folder
+PASS: policy checker rejects app-destination in a spaced folder
+PASS: policy checker rejects app-destination in a spaced folder
+PASS: policy checker rejects app-destination in a spaced folder
+PASS: policy checker rejects app-finalizer in a spaced folder
+PASS: policy checker rejects app-project in a spaced folder
+PASS: policy checker rejects app-prune in a spaced folder
+PASS: policy checker rejects app-self-heal in a spaced folder
+PASS: policy checker rejects app-source-repo in a spaced folder
+PASS: policy checker rejects app-sync-wave in a spaced folder
+PASS: policy checker rejects project-argocd-destination in a spaced folder
+PASS: policy checker rejects project-cluster-whitelist in a spaced folder
+PASS: policy checker rejects project-namespace-whitelist in a spaced folder
+PASS: policy checker rejects project-namespace-whitelist in a spaced folder
+PASS: policy checker rejects project-secret in a spaced folder
+PASS: policy checker rejects project-secret in a spaced folder
+PASS: policy checker rejects project-source-repos in a spaced folder
+PASS: policy checker rejects unknown-kind in a spaced folder
+PASS: policy checker rejects unknown-kind in a spaced folder
+PASS: policy checker rejects malformed-item in a spaced folder
+PASS: policy checker rejects malformed-item in a spaced folder
+PASS: policy checker rejects malformed-item in a spaced folder
+PASS: policy checker rejects malformed-item in a spaced folder
+PASS: policy checker rejects unsupported-kind in a spaced folder
+PASS: policy checker rejects unsupported-kind in a spaced folder
+PASS: policy checker (good-argo.yaml in a spaced folder) accepted
+PASS: check-no-secrets scans an unlisted evidence file rejects its bad fixture
+PASS: check-no-secrets accepts an allowlisted evidence file that is unchanged accepted
+PASS: check-no-secrets scans a NEW evidence file next to an allowlisted one rejects its bad fixture
+PASS: check-no-secrets scans an allowlisted evidence file whose content changed rejects its bad fixture
+PASS: check-lf scans an unlisted evidence file rejects its bad fixture
+PASS: check-lf accepts an allowlisted evidence file that is unchanged accepted
+PASS: check-lf scans a NEW evidence file next to an allowlisted one rejects its bad fixture
+PASS: check-lf scans an allowlisted evidence file whose content changed rejects its bad fixture
+PASS: check-no-attribution scans an unlisted evidence file rejects its bad fixture
+PASS: check-no-attribution accepts an allowlisted evidence file that is unchanged accepted
+PASS: check-no-attribution scans a NEW evidence file next to an allowlisted one rejects its bad fixture
+PASS: check-no-attribution scans an allowlisted evidence file whose content changed rejects its bad fixture
+PASS: secrets: a token appended to an allowlisted file is caught (exit 1)
+PASS: attribution guard exits 2 when git fails (exit 2)
+PASS: check-no-secrets exits 2 when find cannot read a folder (exit 2)
+PASS: check-lf exits 2 when find cannot read a folder (exit 2)
+PASS: check-no-attribution exits 2 when find cannot read a folder (exit 2)
+PASS: secrets guard still prunes tests/fixtures when the root contains [ab] accepted
+PASS test-guards
+PASS: app-destination--argocd-child rejected
+PASS: app-destination--cluster-name rejected
+PASS: app-destination--other-cluster rejected
+PASS: app-destination--root-in-p5 rejected
+PASS: app-destination rejected
+PASS: app-finalizer rejected
+PASS: app-project rejected
+PASS: app-prune rejected
+PASS: app-self-heal rejected
+PASS: app-source-repo rejected
+PASS: app-sync-wave rejected
+PASS: cluster-admin-binding--cluster rejected
+PASS: cluster-admin-binding rejected
+PASS: emptydir-size-limit rejected
+PASS: host-network--cronjob rejected
+PASS: host-network--list rejected
+PASS: host-network--pod rejected
+PASS: host-network--replicaset rejected
+PASS: host-network rejected
+PASS: host-path rejected
+PASS: image-digest rejected
+PASS: log-shipper-readonly rejected
+PASS: malformed-item--no-kind rejected
+PASS: malformed-item--top-no-kind rejected
+PASS: malformed-item--top-string rejected
+PASS: malformed-item rejected
+PASS: name-label rejected
+PASS: privileged rejected
+PASS: probes rejected
+PASS: project-argocd-destination rejected
+PASS: project-cluster-whitelist rejected
+PASS: project-namespace-whitelist--empty rejected
+PASS: project-namespace-whitelist rejected
+PASS: project-secret--cluster rejected
+PASS: project-secret--namespace rejected
+PASS: project-source-repos rejected
+PASS: recreate-with-pvc rejected
+PASS: resources-cpu-request rejected
+PASS: resources rejected
+PASS: security-context--container-root rejected
+PASS: security-context--container-seccomp rejected
+PASS: security-context rejected
+PASS: service-account-token--empty-spec rejected
+PASS: service-account-token rejected
+PASS: service-type rejected
+PASS: unknown-kind--rollout rejected
+PASS: unknown-kind rejected
+PASS: unsupported-kind--applicationset rejected
+PASS: unsupported-kind rejected
+PASS: good-argo.yaml accepted
+PASS: good-empty-document.yaml accepted
+PASS: good-null-security-key.yaml accepted
+PASS: good-role-binding.yaml accepted
+PASS: good.yaml accepted
+PASS: a folder with no manifests exits 2
+PASS test-policy
+PASS: install-tools refuses a wrong checksum (exit 1)
+PASS: nothing was unpacked after the refusal
+PASS: install-tools accepts the right checksum (exit 0)
+PASS: the tool was installed
+PASS: install-tools reports a TBD checksum as pending, not installed (exit 3)
+PASS: install-tools refuses a platform missing from the lock (exit 1)
+PASS: build-all fails with no overlay (exit 1)
+PASS: build-all is pending (not passed) without the tools (exit 3)
+PASS: build-all fails when an overlay has no golden file (exit 1)
+PASS: build-all renders every component (a second component without a golden file fails) (exit 1)
+PASS: build-all does not accept the old flat layout (overlays/<name>/kustomization.yaml) (exit 1)
+PASS: build-all passes with a golden file and no ignore-missing-schemas flag (exit 0)
+PASS: build-all --bless writes a golden file per overlay (exit 0)
+PASS: --bless wrote both golden files
+PASS: build-all passes against the files it just blessed (exit 0)
+PASS: build-all without --bless still fails on a missing golden file (exit 1)
+PASS: the default run wrote no golden file
+PASS: build-all refuses an unknown option (exit 2)
+PASS: build-all --bless is pending (not blessed) without the tools (exit 3)
+PASS: nothing was blessed without the tools
+PASS: golden: only a digest differs, so it passes (exit 0)
+PASS: golden: a non-digest line differs, so it fails (exit 1)
+PASS test-harness
+PASS: policy_check accepts bootstrap
+PASS: bootstrap structure
+PASS check-bootstrap
+PASS: the real bootstrap folder passes (exit 0)
+PASS: a wrong namespace name is caught (exit 1)
+PASS: a weak Pod Security label is caught (exit 1)
+PASS: a root app in the wrong project is caught (exit 1)
+PASS: the root app back in project p5 (step 5b) is caught (exit 1)
+PASS: project p5 allowed to target argocd (step 5b) is caught (exit 1)
+PASS: an unpinned Argo CD base is caught (exit 1)
+PASS: a missing dex deletion is caught (exit 1)
+PASS: deleting only dex while naming the other two is caught (exit 1)
+PASS: a victim patch that is not kind Deployment is caught (exit 1)
+PASS: a missing folder exits 2 (exit 2)
+PASS test-bootstrap
+PASS: netpol unit tests (exit 0)
+PASS: policy_check accepts the policies (exit 0)
+PASS: simulator passes from a spaced folder (exit 0)
+PASS: simulator fails when there is no policy (exit 1)
+PASS: an ipBlock rule is refused loudly (exit 2)
+PASS: a missing policy folder exits 2 (exit 2)
+PASS test-netpol
+PASS: component unit tests (exit 0)
+PASS: policy_check accepts base/collector (exit 0)
+PASS: policy_check accepts base/collector from a spaced folder (exit 0)
+PASS: policy_check accepts base/egress-gateway (exit 0)
+PASS: policy_check accepts base/egress-gateway from a spaced folder (exit 0)
+PASS: policy_check accepts base/game-api (exit 0)
+PASS: policy_check accepts base/game-api from a spaced folder (exit 0)
+PASS: policy_check accepts base/grafana (exit 0)
+PASS: policy_check accepts base/grafana from a spaced folder (exit 0)
+PASS: policy_check accepts base/harbour (exit 0)
+PASS: policy_check accepts base/harbour from a spaced folder (exit 0)
+PASS: policy_check accepts base/hint (exit 0)
+PASS: policy_check accepts base/hint from a spaced folder (exit 0)
+PASS: policy_check accepts base/image-updater (exit 0)
+PASS: policy_check accepts base/image-updater from a spaced folder (exit 0)
+PASS: policy_check accepts base/loki (exit 0)
+PASS: policy_check accepts base/loki from a spaced folder (exit 0)
+PASS: policy_check accepts base/model (exit 0)
+PASS: policy_check accepts base/model from a spaced folder (exit 0)
+PASS: policy_check accepts base/session-store (exit 0)
+PASS: policy_check accepts base/session-store from a spaced folder (exit 0)
+PASS test-components
+PASS: the real grafana folder passes (exit 0)
+PASS: a datasource uid other than academy-loki is caught (exit 1)
+PASS: a datasource that is not the cluster Loki URL is caught (exit 1)
+PASS: a panel query without the request_id filter is caught (exit 1)
+PASS: a dashboard that is not valid JSON is caught (exit 1)
+PASS: an edited supplied dashboard is caught by its SHA-256 (exit 1)
+PASS: a folder with no provisioning is caught (exit 1)
+PASS: a missing folder exits 2 (exit 2)
+PASS test-grafana
+PASS: the real egress-gateway folder passes (exit 0)
+PASS: a second proxied route is caught (exit 1)
+PASS: a read timeout of 400 ms (not below) is caught (exit 1)
+PASS: a read timeout in seconds above 400 ms is caught (exit 1)
+PASS: retries turned on are caught (exit 1)
+PASS: a default that is not 403 is caught (exit 1)
+PASS: a route with no rate limit is caught (exit 1)
+PASS: no request size limit is caught (exit 1)
+PASS: a log line without the request id is caught (exit 1)
+PASS: the old snake_case key is caught (ADR 0009 key parity) (exit 1)
+PASS: a log shipper mounting the log volume read-write is caught (exit 1)
+PASS: a shipper with no memory buffer cap is caught (exit 1)
+PASS: a shipper that retries forever is caught (exit 1)
+PASS: a Loki label per request id is caught (exit 1)
+PASS: a folder with no config is caught (exit 1)
+PASS: a missing folder exits 2 (exit 2)
+PASS test-egress
+PASS: promotion unit tests (exit 0)
+PASS: check_promotion accepts the real files from a spaced folder (exit 0)
+PASS: check-no-placeholders fails in a spaced folder while placeholders exist (exit 1)
+PENDING check-no-placeholders: 11 placeholder digest line(s) in overlays/ (pin on the Mac with scripts/pin-first-digests.sh; the root app must not be applied before this passes)
+PASS test-promotion
+PASS: apps unit tests (exit 0)
+PASS: check_apps accepts the real repo (exit 0)
+PASS: check_apps accepts a copy in a spaced folder (exit 0)
+PASS: policy_check accepts apps/ (exit 0)
+PASS: policy_check accepts apps/ from a spaced folder (exit 0)
+PASS test-apps
+PASS: ci unit tests (exit 0)
+PASS: actions are pinned to 40-character SHAs (exit 0)
+PENDING check-action-shas-real: 9 Action pin(s) are still the all-zero placeholder (TBD (blocked: network); read the SHAs on the Mac before the first push)
+PASS test-ci
+PASS: docs unit tests (exit 0)
+PASS: dry-run exits 0 (exit 0)
+PASS: dry-run prints a command for F1
+PASS: dry-run prints a command for F2
+PASS: dry-run prints a command for F5
+PASS: dry-run prints a command for F6
+PASS: dry-run prints a command for D1
+PASS: dry-run prints a command for D3
+PASS: dry-run prints a command for D4
+PASS: dry-run prints a command for D8
+PASS: dry-run prints kubectl commands
+PASS: dry-run called kubectl zero times
+PASS: dry-run uses no wildcard address
+PASS: a real run without PROBE_IMAGE is refused (exit 2)
+PASS: a real run without kubectl is pending (needs the Mac), not a pass (exit 3)
+PASS: a probe that sees F reached and D blocked passes (exit 0)
+PASS: a probe where a denied flow is reached fails (exit 1)
+PASS: a probe that prints nothing is an error, not a pass (exit 1)
+PASS: nc missing from the probe image is an error, never a pass (exit 1)
+PASS: a missing nc is reported as an error verdict
+PASS: an nc that fails with a usage error is an error, never a pass (exit 1)
+PASS: a broken nc is reported as an error verdict
+PASS: a refused control probe aborts the whole run (exit 1)
+PASS: the abort names the control probe
+PASS: each aborted run made exactly one kubectl call (the control)
+PASS: the control probe runs first
+PASS: capture dry-run prints the target path and writes nothing (exit 0)
+PASS: capture dry-run names the dated file
+PASS: dry-run created nothing
+PASS: capture writes the file and returns the command's own exit (exit 3)
+PASS: evidence file holds 'executed on Mac (2026-01-02)'
+PASS: evidence file holds 'exit: 3'
+PASS: evidence file holds 'out'
+PASS: capture never overwrites an existing evidence file (exit 1)
+PASS: capture refuses to claim the Mac label on another OS (exit 2)
+PASS: capture refuses a command that would print a Secret (exit 2)
+PASS: capture refuses a name with a slash (exit 2)
+PASS test-mac-helpers
+PASS: image-updater gate fails with only a ConfigMap (exit 1)
+PASS: the failure says NOT READY
+PASS: image-updater gate fails on an unpinned remote base (ref=TBD) (exit 1)
+PASS: image-updater gate passes with a controller Deployment (exit 0)
+PASS: image-updater gate passes with a remote base pinned to a 40-character commit (exit 0)
+PASS: image-updater gate is an error on a missing folder (exit 2)
+PASS: the real repo is NOT READY for the Image Updater today (exit 1)
+PASS: all gates passing reads ALL GATES PASS and exits 0 (exit 0)
+PASS: the summary line says it
+PASS: a pending gate exits 3 (exit 3)
+PASS: the summary names the count
+PASS: a gate that is pending by exit 3 also exits 3 (exit 3)
+PASS: a gate that is broken (exit 2) is FAILING and exits 1 (exit 1)
+PASS: a broken gate is called FAILING
+PASS: two pending gates are counted (exit 3)
+PASS: the count is 2
+PASS: an empty gate list is an error, never a pass (exit 2)
+PASS test-release-gates
+PENDING gate: bash scripts/check-no-placeholders.sh (exit 1): FAIL: placeholder digest(s) present: 11 line(s)
+PENDING gate: bash scripts/check-action-shas-real.sh (exit 1): FAIL: placeholder Action pin(s): 9 line(s)
+PENDING gate: bash scripts/check-digests.sh (exit 3): pending (CI or Mac): docker is not available
+PENDING gate: bash scripts/install-tools.sh (exit 3): pending: kubeconform 0.8.0 has no checksum in tools.lock (TBD, blocked: network)
+PENDING gate: bash scripts/build-all.sh (exit 3): pending (CI or Mac): run scripts/install-tools.sh first
+PENDING gate: bash scripts/check-image-updater.sh (exit 1): NOT READY check-image-updater: base/image-updater has no controller Deployment and no remote base pinned to a commit
+NOT DEPLOYABLE YET: 6 gates PENDING or FAILING
+exit=3
