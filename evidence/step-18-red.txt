@@ -1,0 +1,18 @@
+parent SHA d387b9d (feat/step-18-app-of-apps)
+executed on work laptop (WSL, 2026-11-29)
+RED: no apps/, no check_apps.py
+$ bash /mnt/c/tmp/r18.sh
++ []
+
+----------------------------------------------------------------------
+Ran 18 tests in 6.134s
+
+FAILED (failures=4, errors=21)
+FAIL: apps unit tests gave exit 1, wanted 0
+FAIL: check_apps accepts the real repo gave exit 2, wanted 0
+cp: cannot stat 'apps': No such file or directory
+FAIL: check_apps accepts a copy in a spaced folder gave exit 2, wanted 0
+FAIL: policy_check accepts apps/ gave exit 2, wanted 0
+FAIL: policy_check accepts apps/ from a spaced folder gave exit 2, wanted 0
+FAIL test-apps: 5 failure(s)
+EXIT: 1

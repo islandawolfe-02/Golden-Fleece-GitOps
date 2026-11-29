@@ -1,0 +1,28 @@
+# Child Application of p5-root (app-of-apps, ADR 0011): hint adapter.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: p5-hint
+  namespace: argocd
+  annotations:
+    # Wave 3 (plan 1.2): lower waves sync first. TBD (verify on the Mac, V3): that the pinned Argo CD waits for
+    # a child Application to be Healthy before starting the next wave.
+    argocd.argoproj.io/sync-wave: "3"
+  # No resources-finalizer: deleting an Application must never delete its workloads or the PVC.
+spec:
+  project: p5
+  source:
+    repoURL: https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
+    path: overlays/mac/hint
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gf-backend
+  syncPolicy:
+    automated:
+      selfHeal: true   # Git is the only source of change
+      prune: false     # storage is never pruned by Argo; orphans are removed by hand with approval
+    # No CreateNamespace: bootstrap/namespaces.yaml makes the five namespaces (with Pod Security labels) by hand.
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
