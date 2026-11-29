@@ -71,6 +71,12 @@ class TestRunbooks(unittest.TestCase):
             with self.subTest(word=word):
                 self.assertIn(word, text)
 
+    def test_bootstrap_blesses_the_goldens_before_branch_protection_and_explains_the_egress_restart(self):
+        text = text_of(DOCS / "bootstrap.md")
+        for word in ("build-all.sh --bless", "BEFORE branch protection", "check-image-updater.sh", "ALL GATES PASS", "host not found"):
+            with self.subTest(word=word):
+                self.assertIn(word, text)
+
     def test_rollback_keeps_the_database_and_goes_through_git(self):
         text = text_of(DOCS / "rollback.md")
         for word in ("rollback.yml", "imagetools create", "Delete=false", "image-updates"):

@@ -77,8 +77,8 @@ def check_nginx(folder):
         problems.append("client_max_body_size must be set and not 0 (a request size limit)")
     # log_format is a statement with quoted pieces, not a { } block: collect the quoted text up to the semicolon.
     formats = re.findall(r"log_format\s+\w+\s+escape=json\s+((?:'[^']*'\s*)+);", text)
-    if not any('"request_id"' in line for line in formats):
-        problems.append("a log_format with escape=json and a \"request_id\" key is required")
+    if not any('"requestId"' in line for line in formats):
+        problems.append("a log_format with escape=json and a \"requestId\" key is required (ADR 0009 key parity)")
     return problems
 
 
