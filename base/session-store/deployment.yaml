@@ -1,0 +1,108 @@
+# Session-store: one replica that owns the SQLite file on the PVC session-data (plan 2, 9.1). No namespace here:
+# overlays/mac sets gf-backend.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: session-store
+  labels:
+    app.kubernetes.io/name: session-store
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate  # a PVC rule: the old pod must stop before the new one opens the same SQLite file
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: session-store
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: session-store  # session-store-ingress selects on this label
+        app.kubernetes.io/part-of: golden-fleece
+    spec:
+      automountServiceAccountToken: false  # no P5 pod talks to the Kubernetes API
+      securityContext:
+        runAsNonRoot: true
+        # TBD (blocked: services repo): the session-store Containerfile does not exist yet. 10001 is a placeholder
+        # user id (a number, so runAsNonRoot can be checked); replace with the numeric APP_UID of the pinned image.
+        # fsGroup must equal it, or the new volume is not writable and SQLite fails.
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001  # makes the mounted volume writable by that group (the image's own /data is hidden by the mount)
+        fsGroupChangePolicy: OnRootMismatch  # do not re-own the whole volume on every restart
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Runs the schema migration before the app starts: the first start prints "Applied migrations: ...", a restart
+        # prints "No pending migrations" (criterion 3 evidence). Same image, env and volume as the app.
+        - name: migrate
+          image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          # Assumes the image ENTRYPOINT is `dotnet SessionStore.dll` (services plan section 7); TBD (blocked: services
+          # repo) until the Containerfile exists.
+          args: ["--migrate"]
+          env:
+            - {name: GAME_DB, value: /data/game.db}
+            - {name: DOTNET_PROCESSOR_COUNT, value: "1"}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}  # same numbers as the app (plan 6); the larger of init and app counts
+            limits: {cpu: 500m, memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      containers:
+        - name: session-store
+          # Bootstrap placeholder digest (sha256 followed by 64 zeros), plan 3.5: the real digest is
+          # TBD (blocked: network), pending scan. check-no-placeholders (step 17) must pass before the root app is applied.
+          image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          env:
+            - {name: GAME_DB, value: /data/game.db}  # the SQLite file on the PVC
+            # GQ6 = A (owner, 2026-11-29): the failure switch is on for the whole project. It fires only when a
+            # request carries the header X-Training-Failure, so it is inert for normal play (criterion 5 demo).
+            # It sits in base because overlays/mac holds only the namespace and the digests (plan 1.3).
+            - {name: TRAINING_FAILURES, value: "1"}
+            # 0.0.0.0 here is inside the pod only: the Service and the network policy decide who can reach it.
+            - {name: ASPNETCORE_URLS, value: "http://0.0.0.0:8080"}
+            # .NET tuning (plan 6): workstation GC, one processor, heap capped below the 192Mi limit
+            # (0x6000000 = 96 MiB, a starting guess, TBD measure with kubectl top).
+            - {name: DOTNET_gcServer, value: "0"}
+            - {name: DOTNET_PROCESSOR_COUNT, value: "1"}
+            - {name: DOTNET_GCHeapHardLimit, value: "0x6000000"}
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}  # plan 6: 8a estimate 0.1 to 0.2 GiB per .NET service
+            limits: {cpu: 500m, memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true  # writes only to /data (PVC) and /tmp (emptyDir)
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+          # /health queries the Sessions table, so the pod is Not Ready until the migration has run; /healthz
+          # answers while the process is up and never touches the database (liveness must not restart on a DB fault).
+          startupProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+            periodSeconds: 20
+            failureThreshold: 3
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: session-data
+        - name: tmp  # .NET and SQLite need a writable temp folder on a read-only root
+          emptyDir:
+            sizeLimit: 16Mi

@@ -1,0 +1,12 @@
+parent SHA 57685ed (main); branch feat/step-13-session-store
+executed on work laptop (WSL, 2026-11-29)
+RED: TestSessionStore added; no base/session-store yet
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 34, in only
+    raise AssertionError("base/%s must hold exactly one %s, found %d" % (component, kind, len(found)))
+AssertionError: base/session-store must hold exactly one Deployment, found 0
+
+----------------------------------------------------------------------
+Ran 54 tests in 2.984s
+
+FAILED (failures=12)
+unittest exit 1

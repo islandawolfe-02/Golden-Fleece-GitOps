@@ -308,6 +308,81 @@ class TestEgressGateway(unittest.TestCase):
         self.assertEqual([8080], [p["port"] for p in service["spec"]["ports"]])
 
 
+class TestSessionStore(unittest.TestCase):
+    """Step 13: the only pod that owns the SQLite file (acceptance criterion 3 depends on it)."""
+
+    def setUp(self):
+        self.deployment = only("session-store", "Deployment")
+        self.pod = pod_spec(self.deployment)
+        self.container = self.pod["containers"][0]
+        self.init = self.pod["initContainers"][0] if self.pod.get("initContainers") else {}
+
+    def _env(self, container, name):
+        return [e for e in container.get("env") or [] if e["name"] == name]
+
+    def test_one_replica_that_stops_before_the_next_starts(self):
+        # Recreate: two pods must never open the same SQLite file on the volume.
+        self.assertEqual(1, self.deployment["spec"]["replicas"])
+        self.assertEqual("Recreate", self.deployment["spec"]["strategy"]["type"])
+
+    def test_pod_is_labelled_for_the_network_policies(self):
+        labels = self.deployment["spec"]["template"]["metadata"]["labels"]
+        self.assertEqual("session-store", labels[NAME])
+        self.assertEqual("golden-fleece", labels[PART_OF])
+
+    def test_pvc_is_one_gi_and_never_pruned_or_deleted_by_argo(self):
+        pvc = only("session-store", "PersistentVolumeClaim")
+        self.assertEqual("session-data", pvc["metadata"]["name"])
+        self.assertEqual("1Gi", pvc["spec"]["resources"]["requests"]["storage"])
+        self.assertEqual(["ReadWriteOnce"], pvc["spec"]["accessModes"])
+        self.assertEqual("Prune=false,Delete=false", pvc["metadata"]["annotations"][SYNC_OPTIONS])
+
+    def test_data_volume_is_the_pvc_and_is_mounted_at_data_in_both_containers(self):
+        data = [v for v in self.pod["volumes"] if v["name"] == "data"]
+        self.assertEqual(1, len(data))
+        self.assertEqual("session-data", data[0]["persistentVolumeClaim"]["claimName"])
+        for container in (self.container, self.init):
+            mounts = {m["name"]: m["mountPath"] for m in container.get("volumeMounts") or []}
+            self.assertEqual("/data", mounts.get("data"), "%s does not mount the data volume at /data" % container.get("name"))
+
+    def test_volume_is_writable_by_the_non_root_user(self):
+        self.assertTrue(self.pod["securityContext"].get("fsGroup"))
+
+    def test_migrate_init_container_runs_the_same_image_with_migrate_flag(self):
+        self.assertEqual("migrate", self.init.get("name"))
+        self.assertEqual(["--migrate"], self.init.get("args"))
+        self.assertEqual(self.container["image"], self.init.get("image"))
+        self.assertEqual(self._env(self.container, "GAME_DB"), self._env(self.init, "GAME_DB"))
+
+    def test_database_path_is_on_the_volume(self):
+        self.assertEqual("/data/game.db", self._env(self.container, "GAME_DB")[0]["value"])
+
+    def test_training_failures_switch_is_on_per_gq6(self):
+        self.assertEqual("1", self._env(self.container, "TRAINING_FAILURES")[0]["value"])
+
+    def test_probes_use_health_for_readiness_and_healthz_for_liveness_on_8080(self):
+        expected = {"startupProbe": "/health", "readinessProbe": "/health", "livenessProbe": "/healthz"}
+        for probe, path in expected.items():
+            with self.subTest(probe=probe):
+                http = self.container[probe]["httpGet"]
+                self.assertEqual((path, 8080), (http["path"], http["port"]))
+
+    def test_limits_match_the_memory_budget_and_the_init_container_uses_the_same(self):
+        for container in (self.container, self.init):
+            resources = container.get("resources")
+            self.assertEqual({"cpu": "50m", "memory": "96Mi"}, resources["requests"])
+            self.assertEqual({"cpu": "500m", "memory": "192Mi"}, resources["limits"])
+
+    def test_image_is_pinned_by_digest_form_and_is_the_services_session_store(self):
+        self.assertRegex(self.container["image"], r"golden-fleece-quest-services/session-store@sha256:[0-9a-f]{64}$")
+
+    def test_service_is_cluster_ip_on_8080(self):
+        service = only("session-store", "Service")
+        self.assertEqual("ClusterIP", service["spec"].get("type", "ClusterIP"))
+        self.assertEqual("session-store", service["spec"]["selector"][NAME])
+        self.assertEqual([8080], [p["port"] for p in service["spec"]["ports"]])
+
+
 class TestWorkloadsMatchTheFlowData(unittest.TestCase):
     """Plan 1.3: a Deployment's label and ports must appear in tests/flows.yaml, so workloads and policies cannot drift."""
 

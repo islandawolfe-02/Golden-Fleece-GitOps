@@ -1,0 +1,17 @@
+# The database volume (acceptance criterion 3: the session survives a restart). Argo must never prune or delete it:
+# Prune=false keeps it when it leaves Git, Delete=false keeps it when the Application is deleted. Verify on the Mac
+# that the pinned Argo CD accepts this comma-separated value (same note as loki-data).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: session-data
+  labels:
+    app.kubernetes.io/name: session-store
+    app.kubernetes.io/part-of: golden-fleece
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]  # one node, one writer
+  resources:
+    requests:
+      storage: 1Gi  # default StorageClass; verify one exists on the Mac (V1)
