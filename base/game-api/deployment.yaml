@@ -40,8 +40,7 @@ spec:
             - {name: COLLECTOR_URL, value: "http://collector.gf-observability.svc.cluster.local:4319/v1/action-spans"}
             - {name: LAB_ENV, value: mac}  # a label on the spans: where this ran
             - {name: LAB_SESSION, value: p5-team-a}  # synthetic; must equal the other senders so the Loki label matches
-            # GQ6: the training failure switch stays on so criterion 5 can inject a failed save. The overlay can change it.
-            - {name: TRAINING_FAILURES, value: "1"}
+            # The training-failure switch (GQ6) is not set here: the Mac overlay turns it on (overlays/mac/game-api).
             # RELEASE_LABEL is deliberately NOT set (GQ7 = A): the image carries its own label, so the label and the
             # digest being run can never disagree.
             # 0.0.0.0 here is inside the pod only: the Service and the network policy decide who can reach it.

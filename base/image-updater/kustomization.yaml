@@ -1,0 +1,9 @@
+# Image Updater (plan 3.1), project p5-platform, wave 5. No namespace here: overlays/mac sets argocd.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  # TBD (verify on the Mac, V8; blocked: network): the upstream Image Updater manifests come in here as a Kustomize
+  # remote base PINNED TO A COMMIT SHA (never a tag or branch), with the controller image overridden by digest in
+  # overlays/mac/image-updater. The version, the commit, the digest, the scan and the p5-platform kind whitelist
+  # come from reading that pinned manifest; none of them is known here, so nothing is invented.
+  - promotion-config.yaml

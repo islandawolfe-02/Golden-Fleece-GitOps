@@ -1,0 +1,28 @@
+parent SHA 087891b (main); branch feat/step-17-image-updater-and-promotion
+executed on work laptop (WSL, 2026-11-29)
+GREEN: promotion/, overlays/mac, base/image-updater, 4 scripts, test-promotion in run-tests all (placeholders reported PENDING)
+.....................................................................................................
+----------------------------------------------------------------------
+Ran 101 tests in 17.723s
+
+OK
+PASS: promotion unit tests (exit 0)
+PASS: check_promotion accepts the real files from a spaced folder (exit 0)
+PASS: check-no-placeholders fails in a spaced folder while placeholders exist (exit 1)
+PENDING check-no-placeholders: 11 placeholder digest line(s) in overlays/ (pin on the Mac with scripts/pin-first-digests.sh; the root app must not be applied before this passes)
+PASS test-promotion
+PASS: a log shipper mounting the log volume read-write is caught (exit 1)
+PASS: a shipper with no memory buffer cap is caught (exit 1)
+PASS: a shipper that retries forever is caught (exit 1)
+PASS: a Loki label per request id is caught (exit 1)
+PASS: a folder with no config is caught (exit 1)
+PASS: a missing folder exits 2 (exit 2)
+PASS test-egress
+PASS: promotion unit tests (exit 0)
+PASS: check_promotion accepts the real files from a spaced folder (exit 0)
+PASS: check-no-placeholders fails in a spaced folder while placeholders exist (exit 1)
+PENDING check-no-placeholders: 11 placeholder digest line(s) in overlays/ (pin on the Mac with scripts/pin-first-digests.sh; the root app must not be applied before this passes)
+PASS test-promotion
+FAIL lines: 0
+222:PENDING check-no-placeholders: 11 placeholder digest line(s) in overlays/ (pin on the Mac with scripts/pin-first-digests.sh; the root app must not be applied before this passes)
+run-tests all exit 0

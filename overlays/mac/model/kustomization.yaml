@@ -1,0 +1,12 @@
+# Mac overlay for model (plan 1.1): only the namespace and the image digests change per installation.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: gf-external  # the base sets none, so one base can serve more than one installation
+resources:
+  - ../../../base/model
+# Bootstrap placeholder digests (sha256 followed by 64 zeros, plan 3.5): scripts/pin-first-digests.sh replaces the
+# six release images on the Mac; third-party digests are pinned by hand. TBD (blocked: network), pending scan.
+# Kustomize renders name@sha256:... from an entry with a digest and no tag (TBD verify: V list, step 17).
+images:
+  - name: ghcr.io/islandawolfe-02/golden-fleece-quest-services/model
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

@@ -357,8 +357,9 @@ class TestSessionStore(unittest.TestCase):
     def test_database_path_is_on_the_volume(self):
         self.assertEqual("/data/game.db", self._env(self.container, "GAME_DB")[0]["value"])
 
-    def test_training_failures_switch_is_on_per_gq6(self):
-        self.assertEqual("1", self._env(self.container, "TRAINING_FAILURES")[0]["value"])
+    def test_training_failures_switch_is_not_in_base_the_mac_overlay_sets_it(self):
+        # GQ6 = A: on for the project, but set in overlays/mac (step 17), so base stays safe by default.
+        self.assertEqual([], self._env(self.container, "TRAINING_FAILURES"))
 
     def test_probes_use_health_for_readiness_and_healthz_for_liveness_on_8080(self):
         expected = {"startupProbe": "/health", "readinessProbe": "/health", "livenessProbe": "/healthz"}
@@ -448,8 +449,9 @@ class TestGameApi(unittest.TestCase):
         # the full path, because the supplied telemetry code posts to this URL as it is
         self.assertEqual("http://collector.gf-observability.svc.cluster.local:4319/v1/action-spans", self.env["COLLECTOR_URL"])
         self.assertEqual("p5-team-a", self.env["LAB_SESSION"])  # the same value as the other senders
-        for name in ("LAB_ENV", "TRAINING_FAILURES", "ASPNETCORE_URLS"):
+        for name in ("LAB_ENV", "ASPNETCORE_URLS"):
             self.assertIn(name, self.env)
+        self.assertNotIn("TRAINING_FAILURES", self.env)  # GQ6: set by overlays/mac (step 17)
 
     def test_release_label_is_absent_because_the_image_carries_it(self):
         # GQ7 = A: the label is baked into the image, so the digest and the X-Lab-Release header cannot disagree.

@@ -1,0 +1,28 @@
+# Mac overlay for game-api (plan 1.1): only the namespace and the image digests change per installation.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: gf-backend  # the base sets none, so one base can serve more than one installation
+resources:
+  - ../../../base/game-api
+# Bootstrap placeholder digests (sha256 followed by 64 zeros, plan 3.5): scripts/pin-first-digests.sh replaces the
+# six release images on the Mac; third-party digests are pinned by hand. TBD (blocked: network), pending scan.
+# Kustomize renders name@sha256:... from an entry with a digest and no tag (TBD verify: V list, step 17).
+images:
+  - name: ghcr.io/islandawolfe-02/golden-fleece-quest-services/game-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+# GQ6 = A (owner, 2026-11-29): the training-failure switch is on for the whole project. It fires only when a request
+# carries the header X-Training-Failure, so it is inert for normal play (criterion 5 demo). It lives here, not in
+# base, so a second installation can leave it off.
+patches:
+  - target: {kind: Deployment, name: game-api}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: game-api}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: game-api
+                env:
+                  - {name: TRAINING_FAILURES, value: "1"}

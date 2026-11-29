@@ -1,0 +1,8 @@
+# The allow-list (plan 3.2): the only images Image Updater may ever propose. One name per line, no tag, no digest.
+# A name outside this file (and outside third-party-images.txt) in an overlay or in the updater config fails CI.
+ghcr.io/islandawolfe-02/golden-fleece-quest-web/harbour
+ghcr.io/islandawolfe-02/golden-fleece-quest-services/game-api
+ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store
+ghcr.io/islandawolfe-02/golden-fleece-quest-services/hint
+ghcr.io/islandawolfe-02/golden-fleece-quest-services/model
+ghcr.io/islandawolfe-02/golden-fleece-quest-services/collector
