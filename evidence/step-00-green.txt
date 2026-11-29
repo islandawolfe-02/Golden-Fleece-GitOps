@@ -1,0 +1,13 @@
+parent SHA: 8726bab; the tested tree = the commit that adds this file; executed on work laptop (WSL, 2026-11-29)
+$ bash scripts/run-tests.sh all
+PASS: .gitattributes forces eol=lf
+PASS: local git identity is the owner's noreply identity
+PASS: no git remote
+PASS: .gitignore has *.key
+PASS: .gitignore has *.pem
+PASS: .gitignore has *.crt
+PASS: .gitignore has updater-key*
+PASS: .gitignore has kubeconfig*
+PASS: evidence/ is not ignored
+PASS check-repo-hygiene
+exit: 0

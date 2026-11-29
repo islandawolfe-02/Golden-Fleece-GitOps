@@ -1,0 +1,13 @@
+parent SHA: 8726bab (empty root commit); executed on work laptop (WSL, 2026-11-29)
+$ bash scripts/check-repo-hygiene.sh
+FAIL: .gitattributes missing or does not force eol=lf
+PASS: local git identity is the owner's noreply identity
+PASS: no git remote
+FAIL: .gitignore lacks *.key
+FAIL: .gitignore lacks *.pem
+FAIL: .gitignore lacks *.crt
+FAIL: .gitignore lacks updater-key*
+FAIL: .gitignore lacks kubeconfig*
+PASS: evidence/ is not ignored
+FAIL check-repo-hygiene: 6 failure(s)
+exit: 1
