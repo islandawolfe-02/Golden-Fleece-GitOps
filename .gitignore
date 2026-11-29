@@ -1,0 +1,13 @@
+# Keys and credentials never go in Git: secrets are made by hand on the Mac.
+*.key
+*.pem
+*.crt
+updater-key*
+kubeconfig*
+.env
+.env.*
+# Downloaded tools and scratch output (evidence/ is deliberately NOT ignored).
+bin/
+.tools/
+__pycache__/
+*.pyc
