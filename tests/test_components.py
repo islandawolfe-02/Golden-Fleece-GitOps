@@ -195,6 +195,61 @@ class TestCollector(unittest.TestCase):
         self.assertEqual([4319], [p["port"] for p in service["spec"]["ports"]])
 
 
+class TestModel(unittest.TestCase):
+    def setUp(self):
+        self.deployment = only("model", "Deployment")
+        self.pod = pod_spec(self.deployment)
+        self.container = self.pod["containers"][0]
+        kustomization = yaml.safe_load((BASE / "model" / "kustomization.yaml").read_text(encoding="utf-8"))
+        generator = kustomization["configMapGenerator"][0]
+        self.generator_name = generator["name"]
+        self.settings = dict(item.split("=", 1) for item in generator["literals"])
+
+    def _env_entry(self, name):
+        return [e for e in self.container["env"] if e["name"] == name][0]
+
+    def test_pod_is_labelled_for_the_network_policies_and_has_one_replica(self):
+        self.assertEqual(1, self.deployment["spec"]["replicas"])
+        self.assertEqual("model", self.deployment["spec"]["template"]["metadata"]["labels"][NAME])
+
+    def test_hint_mode_and_deadline_come_from_the_generated_config_map(self):
+        # GQ5 = A: the mode is switched by a small Git PR that edits one literal, so it must not be set inline.
+        for name in ("HINT_MODE", "HINT_DEADLINE_MS"):
+            with self.subTest(env=name):
+                reference = self._env_entry(name)["valueFrom"]["configMapKeyRef"]
+                self.assertEqual(self.generator_name, reference["name"])
+                self.assertEqual(name, reference["key"])
+                self.assertIn(name, self.settings)
+
+    def test_the_mode_is_one_the_supplied_server_accepts_and_the_deadline_is_400(self):
+        self.assertIn(self.settings["HINT_MODE"], ("success", "validation", "timeout"))
+        self.assertEqual("400", self.settings["HINT_DEADLINE_MS"])  # the gateway read timeout (300 ms) sits below it
+
+    def test_port_is_5056(self):
+        self.assertEqual("5056", self._env_entry("HINT_PORT")["value"])
+        self.assertEqual([5056], [p["containerPort"] for p in self.container["ports"]])
+
+    def test_probes_use_healthz_on_5056(self):
+        for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
+            with self.subTest(probe=probe):
+                http = self.container[probe]["httpGet"]
+                self.assertEqual(("/healthz", 5056), (http["path"], http["port"]))
+
+    def test_limits_match_the_memory_budget(self):
+        resources = self.container["resources"]
+        self.assertEqual({"cpu": "20m", "memory": "40Mi"}, resources["requests"])
+        self.assertEqual({"cpu": "200m", "memory": "96Mi"}, resources["limits"])
+
+    def test_image_is_pinned_by_digest_form_and_is_the_services_model(self):
+        self.assertRegex(self.container["image"], r"golden-fleece-quest-services/model@sha256:[0-9a-f]{64}$")
+
+    def test_service_is_cluster_ip_on_5056(self):
+        service = only("model", "Service")
+        self.assertEqual("ClusterIP", service["spec"].get("type", "ClusterIP"))
+        self.assertEqual("model", service["spec"]["selector"][NAME])
+        self.assertEqual([5056], [p["port"] for p in service["spec"]["ports"]])
+
+
 class TestWorkloadsMatchTheFlowData(unittest.TestCase):
     """Plan 1.3: a Deployment's label and ports must appear in tests/flows.yaml, so workloads and policies cannot drift."""
 

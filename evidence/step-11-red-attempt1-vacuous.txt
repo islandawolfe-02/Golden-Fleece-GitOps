@@ -1,0 +1,10 @@
+parent SHA 822755a (main); branch feat/step-11-model
+executed on work laptop (WSL, 2026-11-29)
+RED: TestModel; no base/model yet
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.515s
+
+OK
+exit 0
+NOTE: vacuous: the edit step ran no Python (Windows shell stub), so TestModel did not exist; redone as step-11-red.txt

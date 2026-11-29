@@ -1,0 +1,12 @@
+# Model. The generated ConfigMap name carries a content hash, so a HINT_MODE change (a small Git PR, GQ5 = A) rolls
+# the pod. The three modes for acceptance criterion 4 are success, validation and timeout: edit HINT_MODE only.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+configMapGenerator:
+  - name: model-config
+    literals:
+      - HINT_MODE=success
+      - HINT_DEADLINE_MS=400

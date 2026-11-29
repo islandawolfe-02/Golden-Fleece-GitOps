@@ -1,0 +1,17 @@
+parent SHA 822755a (main); branch feat/step-11-model
+executed on work laptop (WSL, 2026-11-29)
+GREEN: run-tests.sh all
+PASS check-repo-hygiene
+PASS check-no-attribution
+PASS check-no-secrets
+PASS check-actions-pinned
+PASS check-lf
+PASS test-guards
+PASS test-policy
+PASS test-harness
+PASS check-bootstrap
+PASS test-bootstrap
+PASS test-netpol
+PASS test-components
+PASS test-grafana
+exit 0
