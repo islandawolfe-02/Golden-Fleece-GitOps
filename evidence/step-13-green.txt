@@ -1,0 +1,24 @@
+parent SHA 57685ed (main); branch feat/step-13-session-store
+executed on work laptop (WSL, 2026-11-29)
+GREEN: run-tests.sh all (PASS: lines filtered), then the component tests and policy_check on base/session-store
+PASS check-repo-hygiene
+PASS check-no-attribution
+PASS check-no-secrets
+PASS check-actions-pinned
+PASS check-lf
+PASS test-guards
+PASS test-policy
+PASS test-harness
+PASS check-bootstrap
+PASS test-bootstrap
+PASS test-netpol
+PASS test-components
+PASS test-grafana
+PASS test-egress
+run-tests exit 0
+----------------------------------------------------------------------
+Ran 54 tests in 3.176s
+
+OK
+policy_check: 0 violation(s)
+policy_check base/session-store exit 0

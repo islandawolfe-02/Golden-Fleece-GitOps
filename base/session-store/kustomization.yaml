@@ -1,0 +1,7 @@
+# Session-store: the only service that owns the SQLite file. No namespace here: overlays/mac sets gf-backend.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
