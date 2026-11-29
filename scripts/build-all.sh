@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # No -ignore-missing-schemas on purpose: a kind with no schema must fail, not pass unchecked
 # (CRD kinds need their schema supplied with -schema-location when an overlay renders one).
-# Renders every overlay with kustomize, checks it with kubeconform and compares it with its golden file.
+# Renders every component overlay (overlays/<installation>/<component>) with kustomize, checks it with kubeconform and compares it with its golden file.
 # Exit 0 all good, 1 a failure (including no overlay at all), 3 pending (the tools are not installed yet).
 # OVERLAYS_DIR, GOLDEN_DIR and TOOLS_DIR are test seams.
 set -u
@@ -12,7 +12,7 @@ TOOLS="${TOOLS_DIR:-.tools}"
 EXIT_PENDING=3
 
 shopt -s nullglob
-overlay_files=("$OVERLAYS"/*/kustomization.yaml)
+overlay_files=("$OVERLAYS"/*/*/kustomization.yaml)  # layout: overlays/<installation>/<component>
 # An empty list must fail: a loop over nothing would print PASS and prove nothing.
 [ "${#overlay_files[@]}" -gt 0 ] || { echo "FAIL: no overlay found in $OVERLAYS/"; exit 1; }
 [ -x "$TOOLS/kustomize" ] && [ -x "$TOOLS/kubeconform" ] || { echo "pending (CI or Mac): run scripts/install-tools.sh first"; exit $EXIT_PENDING; }

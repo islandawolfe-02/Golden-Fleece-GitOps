@@ -32,9 +32,10 @@ spec:
           # Bootstrap placeholder digest (sha256 followed by 64 zeros), plan 3.5: the real digest is
           # TBD (blocked: network), pending scan. check-no-placeholders (step 17) must pass before the root app is applied.
           image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/model@sha256:0000000000000000000000000000000000000000000000000000000000000000
-          # GAP for the services plan: the supplied server.mjs listens on 127.0.0.1 only, so the owned patch that
-          # makes it listen on all interfaces must exist (plan 2, model row) or the gateway cannot reach it.
           env:
+            # Owned change O19 (backend step 11b): the model binds 127.0.0.1 by default, so the gateway could not
+            # reach it. 0.0.0.0 is set here, inside the pod only (the network policy decides who may call it).
+            - {name: LISTEN_HOST, value: "0.0.0.0"}
             - {name: HINT_PORT, value: "5056"}
             - name: HINT_MODE  # success, validation or timeout; switched by a small Git PR (GQ5 = A)
               valueFrom:

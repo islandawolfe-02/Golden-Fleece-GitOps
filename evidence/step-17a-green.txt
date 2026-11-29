@@ -1,0 +1,26 @@
+parent SHA c5e88b1 (fix/step-17a-build-all-glob-and-listen-host)
+executed on work laptop (WSL, 2026-11-29)
+GREEN
+$ bash /mnt/c/tmp/g17a.sh
+----------------------------------------------------------------------
+Ran 82 tests in 11.962s
+
+OK
+PASS test-harness
+PASS check-repo-hygiene
+PASS check-no-attribution
+PASS check-no-secrets
+PASS check-actions-pinned
+PASS check-lf
+PASS test-guards
+PASS test-policy
+PASS test-harness
+PASS check-bootstrap
+PASS test-bootstrap
+PASS test-netpol
+PASS test-components
+PASS test-grafana
+PASS test-egress
+PENDING check-no-placeholders: 11 placeholder digest line(s) in overlays/ (pin on the Mac with scripts/pin-first-digests.sh; the root app must not be applied before this passes)
+PASS test-promotion
+EXIT: 0

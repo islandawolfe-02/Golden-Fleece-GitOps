@@ -1,0 +1,47 @@
+parent SHA c5e88b1 (fix/step-17a-build-all-glob-and-listen-host)
+executed on work laptop (WSL, 2026-11-29)
+RED: LISTEN_HOST tests and the nested-overlay harness tests
+$ python3 -m unittest tests.test_components; bash scripts/test-harness.sh
+...E...........................................................E..................
+======================================================================
+ERROR: test_listens_on_all_interfaces_inside_the_pod (tests.test_components.TestCollector.test_listens_on_all_interfaces_inside_the_pod)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 194, in test_listens_on_all_interfaces_inside_the_pod
+    self.assertIn({"name": "LISTEN_HOST", "value": "0.0.0.0"}, self.container["env"])
+                                                               ~~~~~~~~~~~~~~^^^^^^^
+KeyError: 'env'
+
+======================================================================
+ERROR: test_listens_on_all_interfaces_inside_the_pod (tests.test_components.TestModel.test_listens_on_all_interfaces_inside_the_pod)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 235, in test_listens_on_all_interfaces_inside_the_pod
+    self.assertEqual("0.0.0.0", self._env_entry("LISTEN_HOST")["value"])
+                                ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 214, in _env_entry
+    return [e for e in self.container["env"] if e["name"] == name][0]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
+
+----------------------------------------------------------------------
+Ran 82 tests in 2.450s
+
+FAILED (errors=2)
+PASS: install-tools refuses a wrong checksum (exit 1)
+PASS: nothing was unpacked after the refusal
+PASS: install-tools accepts the right checksum (exit 0)
+PASS: the tool was installed
+PASS: install-tools reports a TBD checksum as pending, not installed (exit 3)
+PASS: install-tools refuses a platform missing from the lock (exit 1)
+PASS: build-all fails with no overlay (exit 1)
+FAIL: build-all is pending (not passed) without the tools gave exit 1, wanted 3: FAIL: no overlay found in /tmp/harness test.Uloo/one/
+PASS: build-all fails when an overlay has no golden file (exit 1)
+PASS: build-all renders every component (a second component without a golden file fails) (exit 1)
+FAIL: build-all does not accept the old flat layout (overlays/<name>/kustomization.yaml) gave exit 0, wanted 1: golden: same apart from digests
+PASS build-all
+FAIL: build-all passes with a golden file and no ignore-missing-schemas flag gave exit 1, wanted 0: FAIL: no overlay found in /tmp/harness test.Uloo/two/
+PASS: golden: only a digest differs, so it passes (exit 0)
+PASS: golden: a non-digest line differs, so it fails (exit 1)
+FAIL test-harness: 3 failure(s)
+EXIT: 1
