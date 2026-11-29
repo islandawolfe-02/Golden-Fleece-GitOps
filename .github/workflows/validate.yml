@@ -1,0 +1,130 @@
+# validate: the one required check on every pull request (plan section 10). CI VALIDATES; it never deploys: no
+# cluster credential exists in this repo, no job writes to the repo, and nothing here pushes to main.
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [image-updates]   # the Image Updater write-back branch is checked too, before anyone opens the PR
+
+# Read-only token for every job (no job widens it). Why: a compromised step then cannot change the repo.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older run, so a stale run never reports on old code.
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+# Every Action is pinned to a full commit SHA. TBD (blocked: network): the real SHAs could not be read on the work
+# laptop, so each pin below is the all-zero placeholder. scripts/check-action-shas-real.sh fails until the owner
+# replaces them (read each SHA from the Action release page, keep the release name in the comment).
+jobs:
+  commit-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+        with:
+          fetch-depth: 0       # the guard reads every commit message, so it needs the full history
+          persist-credentials: false
+      - name: No attribution in any commit message or tracked file
+        run: bash scripts/check-no-attribution.sh
+
+  repo-guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+        with:
+          persist-credentials: false
+      - name: No Secret manifest, key block or token
+        run: bash scripts/check-no-secrets.sh
+      - name: LF line endings only
+        run: bash scripts/check-lf.sh
+      - name: Every Action pinned to a full SHA
+        run: bash scripts/check-actions-pinned.sh
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+        with:
+          persist-credentials: false
+      # Verifies each archive SHA-256 from tools.lock BEFORE unpacking. Exit 3 (a checksum still TBD) fails the job:
+      # a render that never ran must not look green.
+      - name: Install the pinned kustomize and kubeconform
+        run: bash scripts/install-tools.sh
+      - name: Render every overlay, validate and compare with the golden files (digests normalised)
+        run: bash scripts/build-all.sh
+
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+        with:
+          persist-credentials: false
+      # PyYAML comes with the runner image; this prints its version into the run log as the record (pin TBD).
+      - name: PyYAML is available
+        run: python3 -c "import yaml; print('PyYAML', yaml.__version__)"
+      - name: Workload and Argo rules on the real manifests
+        run: python3 scripts/policy_check.py apps bootstrap
+      - name: App-of-apps rules
+        run: python3 scripts/check_apps.py
+      - name: Network flow matrix
+        run: python3 scripts/check_netpol.py base/network-policies tests/flows.yaml
+      - name: Every self-test suite
+        run: |
+          set -e
+          for suite in test-guards test-policy test-harness check-bootstrap test-bootstrap test-netpol test-components test-grafana test-egress test-promotion test-apps test-ci; do
+            bash "scripts/$suite.sh"
+          done
+
+  digests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Only a proposal from the image-updates branch must equal what the release tag points to now (a stale one fails).
+      EQUALS_RELEASE: ${{ (github.head_ref == 'image-updates' || github.ref_name == 'image-updates') && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+        with:
+          persist-credentials: false
+      # Each real digest must exist for linux/amd64 AND linux/arm64 (the Mac is arm64). Placeholders are skipped here;
+      # scripts/check-no-placeholders.sh is their gate.
+      - name: Every pinned digest exists for amd64 and arm64
+        run: bash scripts/check-digests.sh
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+        with:
+          persist-credentials: false
+      - name: List the distinct pinned images as JSON
+        id: list
+        run: echo "list=$(bash scripts/list-images.sh --json)" >> "$GITHUB_OUTPUT"
+
+  scan:
+    needs: images
+    # Nothing real to scan while every digest is still a placeholder: the job is skipped, which is NOT a pass
+    # (evidence/scan-results.md keeps it as pending scan).
+    if: needs.images.outputs.list != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.images.outputs.list) }}
+    steps:
+      - name: Trivy scan of ${{ matrix.image }}
+        uses: aquasecurity/trivy-action@0000000000000000000000000000000000000000 # TBD (blocked: network): trivy-action release and SHA
+        with:
+          image-ref: ${{ matrix.image }}
+          severity: HIGH,CRITICAL
+          exit-code: "1"        # a HIGH or CRITICAL finding fails the check; a waiver is a written, dated owner decision

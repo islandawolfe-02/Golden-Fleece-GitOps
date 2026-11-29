@@ -1,0 +1,8 @@
+# Dependabot (plan section 10): only the Action pins. Whether the docker ecosystem reads image references inside
+# Kubernetes YAML is TBD (verify on the Mac); until proven, third-party image bumps are hand-made PRs (GQ10).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

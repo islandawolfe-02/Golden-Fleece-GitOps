@@ -1,0 +1,29 @@
+parent SHA f226b16 (ci/step-19-workflows-and-scans)
+executed on work laptop (WSL, 2026-11-29)
+GREEN (Action pins are all-zero placeholders, reported PENDING)
+$ bash /mnt/c/tmp/g19.sh
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.653s
+
+OK
+PASS check-repo-hygiene
+PASS check-no-attribution
+PASS check-no-secrets
+PASS check-actions-pinned
+PASS check-lf
+PASS test-guards
+PASS test-policy
+PASS test-harness
+PASS check-bootstrap
+PASS test-bootstrap
+PASS test-netpol
+PASS test-components
+PASS test-grafana
+PASS test-egress
+PENDING check-no-placeholders: 11 placeholder digest line(s) in overlays/ (pin on the Mac with scripts/pin-first-digests.sh; the root app must not be applied before this passes)
+PASS test-promotion
+PASS test-apps
+PENDING check-action-shas-real: 9 Action pin(s) are still the all-zero placeholder (TBD (blocked: network); read the SHAs on the Mac before the first push)
+PASS test-ci
+EXIT: 0

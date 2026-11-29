@@ -1,0 +1,207 @@
+"""CI checks (plan section 10 and section 11, step 19). Static only: nothing here contacts GitHub or a registry.
+Run from the repo root: python3 -m unittest tests.test_ci
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOWS = ROOT / ".github" / "workflows"
+FIXTURES = ROOT / "tests" / "fixtures"
+ZERO_SHA = "0" * 40
+# Words that would let CI touch a cluster, push, or run with more rights than reading. CI validates; it never deploys.
+FORBIDDEN_IN_WORKFLOWS = (
+    "kubectl", "helm ", "argocd ", "kubeconfig", "git push", "pull_request_target", "workflow_run",
+    "contents: write", "packages: write", "id-token", "{{ secrets.", "docker push",
+)
+# The guards of steps 1 to 4 that validate.yml must run, each with a fixture that must make it fail.
+GUARDS = {
+    "scripts/check-no-attribution.sh": FIXTURES / "attribution-files",
+    "scripts/check-no-secrets.sh": FIXTURES / "secret-kind",
+    "scripts/check-actions-pinned.sh": FIXTURES / "unpinned",
+    "scripts/check-lf.sh": FIXTURES / "crlf",
+}
+REQUIRED_COMMANDS = list(GUARDS) + [
+    "scripts/install-tools.sh", "scripts/build-all.sh", "scripts/policy_check.py", "scripts/check_apps.py",
+    "scripts/check_netpol.py", "scripts/check-digests.sh",
+]
+PLACEHOLDER_DIGEST = "sha256:" + "0" * 64
+REAL_DIGEST = "sha256:" + "c" * 64
+
+
+def load(path):
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def triggers(doc):
+    return doc.get("on", doc.get(True))  # PyYAML reads the key `on` as the boolean True
+
+
+def all_steps(doc):
+    return [step for job in doc["jobs"].values() for step in job.get("steps", [])]
+
+
+def run_lines(doc):
+    return [step["run"] for step in all_steps(doc) if "run" in step]
+
+
+class TestWorkflowsNeverDeploy(unittest.TestCase):
+    def setUp(self):
+        self.files = sorted(WORKFLOWS.glob("*.yml")) if WORKFLOWS.is_dir() else []
+
+    def test_both_workflows_exist(self):
+        self.assertEqual(["scan.yml", "validate.yml"], [f.name for f in self.files])
+
+    def test_no_forbidden_word_appears_in_any_workflow(self):
+        self.assertTrue(self.files)
+        for path in self.files:
+            text = path.read_text(encoding="utf-8")
+            for word in FORBIDDEN_IN_WORKFLOWS:
+                with self.subTest(file=path.name, word=word):
+                    self.assertNotIn(word, text)
+
+    def test_every_workflow_reads_only_and_every_job_has_a_timeout_and_the_file_a_concurrency_group(self):
+        self.assertTrue(self.files)
+        for path in self.files:
+            doc = load(path)
+            with self.subTest(file=path.name):
+                self.assertEqual({"contents": "read"}, doc["permissions"])
+                self.assertIn("concurrency", doc)
+                for name, job in doc["jobs"].items():
+                    self.assertIsInstance(job.get("timeout-minutes"), int, name)
+                    self.assertNotIn("permissions", job, "%s: a job must not widen the file-level read-only token" % name)
+
+    def test_no_expression_is_pasted_into_a_shell_line(self):
+        # Inputs reach a script only through env: (a pasted ${{ }} is a shell-injection hole).
+        self.assertTrue(self.files)
+        for path in self.files:
+            for line in run_lines(load(path)):
+                with self.subTest(file=path.name):
+                    self.assertNotIn("${{", line)
+
+    def test_every_action_is_pinned_by_a_full_sha_even_while_the_sha_is_still_to_be_read(self):
+        self.assertTrue(self.files)
+        for path in self.files:
+            for step in all_steps(load(path)):
+                if "uses" in step:
+                    with self.subTest(file=path.name, uses=step["uses"]):
+                        self.assertRegex(step["uses"], r"@[0-9a-f]{40}$")
+
+    def test_triggers_are_the_planned_ones(self):
+        validate, scan = triggers(load(WORKFLOWS / "validate.yml")), triggers(load(WORKFLOWS / "scan.yml"))
+        self.assertEqual({"pull_request", "push"}, set(validate))
+        self.assertEqual(["image-updates"], validate["push"]["branches"])
+        self.assertEqual({"schedule", "workflow_dispatch"}, set(scan))
+
+
+class TestValidateRunsTheGuards(unittest.TestCase):
+    def setUp(self):
+        self.doc = load(WORKFLOWS / "validate.yml")
+        self.commands = "\n".join(run_lines(self.doc))
+
+    def test_every_required_command_is_run_by_a_job(self):
+        for command in REQUIRED_COMMANDS:
+            with self.subTest(command=command):
+                self.assertIn(command, self.commands)
+
+    def test_the_planned_jobs_exist(self):
+        self.assertEqual({"commit-check", "repo-guards", "build", "policy", "digests", "images", "scan"}, set(self.doc["jobs"]))
+
+    def test_each_guard_the_workflow_runs_fails_on_its_bad_fixture(self):
+        # The workflow would be green on anything if a guard could not fail, so prove each one can.
+        for script, fixture in GUARDS.items():
+            with self.subTest(script=script):
+                result = subprocess.run(["bash", str(ROOT / script), str(fixture)], capture_output=True, text=True, cwd=ROOT)
+                self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+
+    def test_the_policy_checker_the_workflow_runs_fails_on_a_bad_fixture(self):
+        bad = FIXTURES / "policy" / "bad-app-prune.yaml"
+        result = subprocess.run(["python3", str(ROOT / "scripts" / "policy_check.py"), str(bad)], capture_output=True, text=True)
+        self.assertEqual(1, result.returncode, result.stdout)
+
+    def test_the_digest_check_on_a_stale_proposal_is_only_for_the_image_updates_branch(self):
+        text = (WORKFLOWS / "validate.yml").read_text(encoding="utf-8")
+        self.assertRegex(text, r"EQUALS_RELEASE")
+        self.assertIn("image-updates", text)
+
+    def test_the_trivy_step_fails_the_job_on_high_or_critical(self):
+        for name in ("validate.yml", "scan.yml"):
+            steps = [s for s in all_steps(load(WORKFLOWS / name)) if "trivy-action" in s.get("uses", "")]
+            with self.subTest(file=name):
+                self.assertEqual(1, len(steps))
+                self.assertEqual("1", str(steps[0]["with"]["exit-code"]))
+                self.assertEqual("HIGH,CRITICAL", steps[0]["with"]["severity"])
+                self.assertIn("matrix.image", steps[0]["with"]["image-ref"])
+
+
+class TestListImages(unittest.TestCase):
+    def setUp(self):
+        self.work = Path(tempfile.mkdtemp(prefix="list images "))
+        self.addCleanup(shutil.rmtree, self.work, True)
+        for component, digest in (("a", PLACEHOLDER_DIGEST), ("b", REAL_DIGEST), ("c", REAL_DIGEST)):
+            folder = self.work / "overlays" / "mac" / component
+            folder.mkdir(parents=True)
+            image = "ghcr.io/example/b" if component != "a" else "ghcr.io/example/a"
+            (folder / "kustomization.yaml").write_text(
+                "images:\n  - name: %s\n    digest: %s\n" % (image, digest), encoding="utf-8", newline="\n")
+
+    def list_images(self, *flags):
+        return subprocess.run(["bash", str(ROOT / "scripts" / "list-images.sh"), *flags, str(self.work)], capture_output=True, text=True)
+
+    def test_placeholders_are_skipped_and_the_same_image_is_listed_once(self):
+        result = self.list_images()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(["ghcr.io/example/b@" + REAL_DIGEST], result.stdout.split())
+
+    def test_json_output_is_a_list_a_matrix_can_read(self):
+        result = self.list_images("--json")
+        self.assertEqual(["ghcr.io/example/b@" + REAL_DIGEST], json.loads(result.stdout))
+
+    def test_no_overlay_folder_is_an_error_not_an_empty_list(self):
+        shutil.rmtree(self.work / "overlays")
+        self.assertEqual(2, self.list_images().returncode)
+
+
+class TestPinnedActionGate(unittest.TestCase):
+    def check(self, sha):
+        work = Path(tempfile.mkdtemp(prefix="action pins "))
+        self.addCleanup(shutil.rmtree, work, True)
+        (work / ".github" / "workflows").mkdir(parents=True)
+        (work / ".github" / "workflows" / "x.yml").write_text("      - uses: actions/checkout@%s # v\n" % sha, encoding="utf-8", newline="\n")
+        return subprocess.run(["bash", str(ROOT / "scripts" / "check-action-shas-real.sh"), str(work)], capture_output=True, text=True).returncode
+
+    def test_the_gate_fails_while_a_pin_is_the_all_zero_placeholder(self):
+        self.assertEqual(1, self.check(ZERO_SHA))
+
+    def test_the_gate_passes_for_a_real_looking_sha(self):
+        self.assertEqual(0, self.check("a1" * 20))
+
+
+class TestOtherFiles(unittest.TestCase):
+    def test_dependabot_watches_github_actions_weekly(self):
+        doc = load(ROOT / ".github" / "dependabot.yml")
+        self.assertEqual(2, doc["version"])
+        ecosystems = {u["package-ecosystem"]: u for u in doc["updates"]}
+        self.assertEqual({"github-actions"}, set(ecosystems))
+        self.assertEqual("weekly", ecosystems["github-actions"]["schedule"]["interval"])
+
+    def test_pull_request_template_asks_for_the_review_points(self):
+        text = (ROOT / ".github" / "pull_request_template.md").read_text(encoding="utf-8").lower()
+        for word in ("digest", "allow-list", "secret", "scan"):
+            self.assertIn(word, text)
+
+    def test_scan_results_skeleton_marks_every_scan_pending_never_passed(self):
+        text = (ROOT / "evidence" / "scan-results.md").read_text(encoding="utf-8")
+        self.assertIn("pending scan", text)
+        self.assertNotRegex(text.lower(), r"\bpassed\b")
+
+
+if __name__ == "__main__":
+    unittest.main()

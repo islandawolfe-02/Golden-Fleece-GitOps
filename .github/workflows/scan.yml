@@ -1,0 +1,48 @@
+# scan: the same Trivy scan against the digests already on main, weekly, so a CVE published after a merge is noticed
+# (plan section 10). It reads only; it never deploys and never writes to the repo.
+name: scan
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # Mondays, an odd minute so it does not queue with the top-of-the-hour load
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+# Action pins: TBD (blocked: network), the all-zero placeholder until the owner reads the real SHAs (see validate.yml).
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+        with:
+          ref: main
+          persist-credentials: false
+      - name: List the distinct pinned images as JSON
+        id: list
+        run: echo "list=$(bash scripts/list-images.sh --json)" >> "$GITHUB_OUTPUT"
+
+  scan:
+    needs: images
+    if: needs.images.outputs.list != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.images.outputs.list) }}
+    steps:
+      - name: Trivy scan of ${{ matrix.image }}
+        uses: aquasecurity/trivy-action@0000000000000000000000000000000000000000 # TBD (blocked: network): trivy-action release and SHA
+        with:
+          image-ref: ${{ matrix.image }}
+          severity: HIGH,CRITICAL
+          exit-code: "1"
