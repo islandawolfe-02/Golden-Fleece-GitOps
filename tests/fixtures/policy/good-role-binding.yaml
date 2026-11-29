@@ -1,0 +1,14 @@
+# A binding to an ordinary role is allowed: only cluster-admin is refused.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: demo-reader
+  namespace: gf-backend
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: demo-reader
+subjects:
+  - kind: ServiceAccount
+    name: demo
+    namespace: gf-backend

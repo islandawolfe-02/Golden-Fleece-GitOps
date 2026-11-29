@@ -1,0 +1,43 @@
+parent SHA: 32c14476e23e631e43b25f8b09923b47b524a58b
+executed on work laptop (WSL, 2026-11-29)
+command: for t in test-guards test-policy test-egress test-release-gates; do bash scripts/$t.sh 2>&1 | grep -E "^FAIL"; echo "$t exit=${PIPESTATUS[0]}"; done; python3 -m unittest tests.test_components 2>&1 | grep -E "^(FAIL|ERROR|Ran|OK)"
+FAIL: local paths (Windows user folder) gave exit 127 on a bad fixture (expected 1)
+FAIL: local paths (WSL user folder) gave exit 127 on a bad fixture (expected 1)
+FAIL: local paths (/home/<name>/) gave exit 127 on a bad fixture (expected 1)
+FAIL: local paths (placeholders only) was rejected
+FAIL test-guards: 4 failure(s)
+test-guards exit=1
+FAIL: cluster-admin-binding--cluster gave exit 0 or did not name rule=cluster-admin-binding (or crashed)
+FAIL: cluster-admin-binding gave exit 0 or did not name rule=cluster-admin-binding (or crashed)
+FAIL test-policy: 2 failure(s)
+test-policy exit=1
+FAIL: could not make the broken copy no-request-id
+FAIL: a log line without the request id is caught gave exit 0, wanted 1
+FAIL: could not make the broken copy snake-case-request-id
+FAIL: the old snake_case key is caught (ADR 0009 key parity) gave exit 0, wanted 1
+FAIL test-egress: 4 failure(s)
+test-egress exit=1
+FAIL: image-updater gate fails with only a ConfigMap gave exit 127, wanted 1
+FAIL: the failure says NOT READY (no 'NOT READY')
+FAIL: image-updater gate fails on an unpinned remote base (ref=TBD) gave exit 127, wanted 1
+FAIL: image-updater gate passes with a controller Deployment gave exit 127, wanted 0
+FAIL: image-updater gate passes with a remote base pinned to a 40-character commit gave exit 127, wanted 0
+FAIL: image-updater gate is an error on a missing folder gave exit 127, wanted 2
+FAIL: the real repo is NOT READY for the Image Updater today gave exit 127, wanted 1
+FAIL: all gates passing reads ALL GATES PASS and exits 0 gave exit 2, wanted 0
+FAIL: the summary line says it (no 'ALL GATES PASS')
+FAIL: a pending gate exits 3 gave exit 2, wanted 3
+FAIL: the summary names the count (no 'NOT DEPLOYABLE YET: 1 gates PENDING or FAILING')
+FAIL: a gate that is pending by exit 3 also exits 3 gave exit 2, wanted 3
+FAIL: a gate that is broken (exit 2) is FAILING and exits 1 gave exit 2, wanted 1
+FAIL: a broken gate is called FAILING (no 'FAILING')
+FAIL: two pending gates are counted gave exit 2, wanted 3
+FAIL: the count is 2 (no 'NOT DEPLOYABLE YET: 2 gates')
+FAIL test-release-gates: 16 failure(s)
+test-release-gates exit=1
+ERROR: test_readiness_uses_health_and_liveness_only_checks_the_port (tests.test_components.TestSessionStore.test_readiness_uses_health_and_liveness_only_checks_the_port)
+FAIL: test_access_log_key_is_requestId_like_the_services_and_harbour (tests.test_components.TestEgressGateway.test_access_log_key_is_requestId_like_the_services_and_harbour)
+FAIL: test_loki_config_is_single_tenant_on_3100_with_short_retention (tests.test_components.TestLoki.test_loki_config_is_single_tenant_on_3100_with_short_retention)
+Ran 83 tests in 3.559s
+FAILED (failures=2, errors=1)
+exit=0
