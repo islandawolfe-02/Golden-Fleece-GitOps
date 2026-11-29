@@ -1,0 +1,16 @@
+parent SHA: a22a58e
+executed on work laptop (WSL, 2026-11-29)
+step 4 RED: test-harness.sh and tools.lock exist; install-tools.sh, build-all.sh and golden-diff.sh moved aside (absent)
+command: bash scripts/test-harness.sh
+FAIL: install-tools refuses a wrong checksum gave exit 127, wanted 1: bash: scripts/install-tools.sh: No such file or directory
+PASS: nothing was unpacked after the refusal
+FAIL: install-tools accepts the right checksum gave exit 127, wanted 0: bash: scripts/install-tools.sh: No such file or directory
+FAIL: the tool was not installed
+FAIL: install-tools reports a TBD checksum as pending, not installed gave exit 127, wanted 3: bash: scripts/install-tools.sh: No such file or directory
+FAIL: install-tools refuses a platform missing from the lock gave exit 127, wanted 1: bash: scripts/install-tools.sh: No such file or directory
+FAIL: build-all fails with no overlay gave exit 127, wanted 1: bash: scripts/build-all.sh: No such file or directory
+FAIL: build-all is pending (not passed) without the tools gave exit 127, wanted 3: bash: scripts/build-all.sh: No such file or directory
+FAIL: golden: only a digest differs, so it passes gave exit 127, wanted 0: bash: scripts/golden-diff.sh: No such file or directory
+FAIL: golden: a non-digest line differs, so it fails gave exit 127, wanted 1: bash: scripts/golden-diff.sh: No such file or directory
+FAIL test-harness: 9 failure(s)
+exit=1
