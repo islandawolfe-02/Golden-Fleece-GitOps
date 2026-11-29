@@ -1,0 +1,28 @@
+parent SHA: dda165387bbf8a7e45ec20c21c162312205d0533
+executed on work laptop (WSL, 2026-11-29)
+command: bash scripts/test-release-gates.sh; bash scripts/test-guards.sh | tail -1; bash scripts/test-policy.sh | tail -1; bash scripts/test-egress.sh | tail -1; python3 -m unittest tests.test_components 2>&1 | tail -3
+PASS: image-updater gate fails with only a ConfigMap (exit 1)
+PASS: the failure says NOT READY
+PASS: image-updater gate fails on an unpinned remote base (ref=TBD) (exit 1)
+PASS: image-updater gate passes with a controller Deployment (exit 0)
+PASS: image-updater gate passes with a remote base pinned to a 40-character commit (exit 0)
+PASS: image-updater gate is an error on a missing folder (exit 2)
+PASS: the real repo is NOT READY for the Image Updater today (exit 1)
+PASS: all gates passing reads ALL GATES PASS and exits 0 (exit 0)
+PASS: the summary line says it
+PASS: a pending gate exits 3 (exit 3)
+PASS: the summary names the count
+PASS: a gate that is pending by exit 3 also exits 3 (exit 3)
+PASS: a gate that is broken (exit 2) is FAILING and exits 1 (exit 1)
+PASS: a broken gate is called FAILING
+PASS: two pending gates are counted (exit 3)
+PASS: the count is 2
+PASS: an empty gate list is an error, never a pass (exit 2)
+PASS test-release-gates
+PASS test-guards
+PASS test-policy
+PASS test-egress
+Ran 83 tests in 3.755s
+
+OK
+exit=0

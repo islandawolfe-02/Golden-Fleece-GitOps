@@ -83,8 +83,9 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /data}
             - {name: tmp, mountPath: /tmp}
-          # /health queries the Sessions table, so the pod is Not Ready until the migration has run; /healthz
-          # answers while the process is up and never touches the database (liveness must not restart on a DB fault).
+          # /health queries the Sessions table, so the pod is Not Ready until the migration has run (and while the
+          # database is unreachable). Liveness is a plain TCP check on the service port: a transient SQLite error
+          # must make the pod Not Ready, never restart it. It restarts only when the process stops listening.
           startupProbe:
             httpGet: {path: /health, port: 8080}
             periodSeconds: 5
@@ -93,7 +94,7 @@ spec:
             httpGet: {path: /health, port: 8080}
             periodSeconds: 10
           livenessProbe:
-            httpGet: {path: /healthz, port: 8080}
+            tcpSocket: {port: 8080}
             periodSeconds: 20
             failureThreshold: 3
       volumes:

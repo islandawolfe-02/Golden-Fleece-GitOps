@@ -83,7 +83,7 @@ The text above is kept as written (history). Where it says "Proposed", "recommen
 8. **The facilitator allows microservices and a second deploy repo** (owner-reported; no file evidence, keep the facilitator's written answer if there is one). Q29 is answered; keep the evidence.
 9. **Service split B accepted** (`game-api`, `session-store`, `hint`). Recorded in ARCHITECTURE.md 17.3; no separate ADR (it is reversible to split A by a Git change, though costly in code; the owner may ask for one).
 
-### Sub-decision: app repo layout (Proposed, owner decides)
+### Sub-decision: app repo layout (settled by the owner, 2026-11-28: three repos, see below)
 Context: the P5 app code is a React frontend plus three C# services, each built into its own image (one image per component, pinned by digest in this deploy repo).
 
 | Option | Repos in total | Pros | Cons |

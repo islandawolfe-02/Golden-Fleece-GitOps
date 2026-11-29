@@ -9,7 +9,7 @@ DOCS = ROOT / "docs"
 RUNBOOKS = ("bootstrap.md", "rollback.md", "private-switch.md", "key-rotation-log.md")
 BOOTSTRAP_STEPS = 13  # steps 0 to 12 of plan section 8
 # ARCHITECTURE.md (repo root) and adr/0011 are copied since step 20a: the originals were reworded so the secret
-# guard passes on them unchanged (gitops-coder-log.md, step 20a).
+# guard passes on them unchanged.
 EXPECTED_ADRS = (
     "0001-deploy-route-pull-based-gitops.md", "0003-egress-gateway-for-hint-path.md", "0005-https-for-the-apis.md",
     "0009-ship-nginx-logs-to-loki.md", "0011-new-deploy-repo-for-p5-kustomize-app-of-apps.md", "0017-tooling-and-third-party-images-for-the-deploy-repo.md",
@@ -68,6 +68,12 @@ class TestRunbooks(unittest.TestCase):
     def test_bootstrap_lists_what_must_be_filled_in_before_the_first_push(self):
         text = text_of(DOCS / "bootstrap.md")
         for word in ("tools.lock", "check-action-shas-real.sh", "bootstrap/argocd", "TBD"):
+            with self.subTest(word=word):
+                self.assertIn(word, text)
+
+    def test_bootstrap_blesses_the_goldens_before_branch_protection_and_explains_the_egress_restart(self):
+        text = text_of(DOCS / "bootstrap.md")
+        for word in ("build-all.sh --bless", "BEFORE branch protection", "check-image-updater.sh", "ALL GATES PASS", "host not found"):
             with self.subTest(word=word):
                 self.assertIn(word, text)
 

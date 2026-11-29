@@ -10,7 +10,7 @@ PASS check-repo-hygiene
 PASS check-no-attribution
 PASS check-no-secrets
 PASS check-actions-pinned
-FAIL check-lf: CRLF found in: /mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/adr/0009-ship-nginx-logs-to-loki.md
+FAIL check-lf: CRLF found in: <base>/Golden-Fleece-GitOps/adr/0009-ship-nginx-logs-to-loki.md
 PASS test-guards
 PASS test-policy
 PASS test-harness

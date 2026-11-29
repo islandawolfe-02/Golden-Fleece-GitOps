@@ -38,8 +38,10 @@ broken_copy no-rate-limit nginx.conf 's/^ *limit_req zone=.*$//'
 expect_exit "a route with no rate limit is caught" 1 python3 scripts/check_egress_config.py "$WORK/no-rate-limit"
 broken_copy no-size-limit nginx.conf 's/^ *client_max_body_size.*$//'
 expect_exit "no request size limit is caught" 1 python3 scripts/check_egress_config.py "$WORK/no-size-limit"
-broken_copy no-request-id nginx.conf 's/"request_id"/"rid"/'
+broken_copy no-request-id nginx.conf 's/"requestId"/"rid"/'
 expect_exit "a log line without the request id is caught" 1 python3 scripts/check_egress_config.py "$WORK/no-request-id"
+broken_copy snake-case-request-id nginx.conf 's/"requestId"/"request_id"/'
+expect_exit "the old snake_case key is caught (ADR 0009 key parity)" 1 python3 scripts/check_egress_config.py "$WORK/snake-case-request-id"
 broken_copy shipper-read-write deployment.yaml '/mountPath: \/var\/log\/egress/ s/, readOnly: true//'
 expect_exit "a log shipper mounting the log volume read-write is caught" 1 python3 scripts/check_egress_config.py "$WORK/shipper-read-write"
 broken_copy unbounded-buffer fluent-bit.conf 's/^ *Mem_Buf_Limit.*$//'

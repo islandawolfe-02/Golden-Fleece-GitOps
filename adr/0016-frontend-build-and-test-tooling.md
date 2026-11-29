@@ -66,7 +66,7 @@ Vite, ESLint and Playwright each bring a large **transitive** tree (native build
 
 ---
 
-## Amendment 1 (2026-11-28, by plan-architect; records facts from frontend step 1 and proposes one choice)
+## Amendment 1 (2026-11-28; records facts from frontend step 1 and proposes one choice)
 
 The Accepted decision above is not rewritten. This section records what was pinned and opens one question.
 

@@ -12,3 +12,7 @@ Each row is filled from a real run: command, exit, date and where it ran. Nothin
 | Known-vulnerable fixture proving the Trivy job can fail | TBD: the fixture entry is chosen when online | TBD | TBD | pending (needs network) | TBD (blocked: network) |
 
 Waivers: none. A finding with no fix may be waived only by the owner, case by case, with a written reason and an expiry date; the gate itself is never loosened.
+
+## Note on the test summary (step 20b, 2026-11-29)
+
+Earlier evidence files (steps 17 to 20a) record `scripts/run-tests.sh all` as "exit 0 with 2 PENDING lines". That is superseded: since step 20b `all` also runs the release-readiness gates and ends with `NOT DEPLOYABLE YET: N gates PENDING or FAILING` (exit 3) until every gate passes, or `ALL GATES PASS` (exit 0). The earlier files are kept unchanged as history.

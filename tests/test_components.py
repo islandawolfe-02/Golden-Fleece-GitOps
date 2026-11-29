@@ -107,6 +107,8 @@ class TestLoki(unittest.TestCase):
         self.assertIs(False, config["auth_enabled"])
         self.assertEqual(3100, config["server"]["http_listen_port"])
         self.assertTrue(re.fullmatch(r"\d+h", config["limits_config"]["retention_period"]))
+        # Step 20b: 7 days, so the criterion-5 evidence is still there at a later demo; the 1 Gi volume covers it.
+        self.assertEqual("168h", config["limits_config"]["retention_period"])
         self.assertEqual("/loki", config["common"]["path_prefix"])
 
 
@@ -292,6 +294,13 @@ class TestEgressGateway(unittest.TestCase):
         self.assertIs(True, shipper["readOnly"])
         self.assertNotIn("readOnly", gateway)
 
+    def test_access_log_key_is_requestId_like_the_services_and_harbour(self):
+        # Step 20b, ADR 0009: one key name for the request id in every log; the dashboards search the id as text.
+        text = (BASE / "egress-gateway" / "nginx.conf").read_text(encoding="utf-8")
+        log_format = [line for line in text.splitlines() if "log_format" in line][0]
+        self.assertIn('"requestId":"$trace_id"', log_format)
+        self.assertNotIn("request_id", log_format)
+
     def test_limits_match_the_memory_budget(self):
         for name in ("egress-gateway", "log-shipper"):
             with self.subTest(container=name):
@@ -370,12 +379,16 @@ class TestSessionStore(unittest.TestCase):
         # GQ6 = A: on for the project, but set in overlays/mac (step 17), so base stays safe by default.
         self.assertEqual([], self._env(self.container, "TRAINING_FAILURES"))
 
-    def test_probes_use_health_for_readiness_and_healthz_for_liveness_on_8080(self):
-        expected = {"startupProbe": "/health", "readinessProbe": "/health", "livenessProbe": "/healthz"}
-        for probe, path in expected.items():
+    def test_readiness_uses_health_and_liveness_only_checks_the_port(self):
+        # Step 20b: /health reads the database, so a transient SQLite error must only make the pod Not Ready.
+        # Liveness is a plain TCP check on the service port: it restarts the pod only when the process is gone.
+        for probe in ("startupProbe", "readinessProbe"):
             with self.subTest(probe=probe):
                 http = self.container[probe]["httpGet"]
-                self.assertEqual((path, 8080), (http["path"], http["port"]))
+                self.assertEqual(("/health", 8080), (http["path"], http["port"]))
+        liveness = self.container["livenessProbe"]
+        self.assertEqual({"port": 8080}, liveness["tcpSocket"])
+        self.assertNotIn("httpGet", liveness)
 
     def test_limits_match_the_memory_budget_and_the_init_container_uses_the_same(self):
         for container in (self.container, self.init):

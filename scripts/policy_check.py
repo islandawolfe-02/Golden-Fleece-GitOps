@@ -297,6 +297,14 @@ def same_repo(url):
     return str(url).removesuffix(".git") == THIS_REPO_URL.removesuffix(".git")
 
 
+def rule_cluster_admin_binding(doc):
+    # cluster-admin would let a pod's service account do anything; bindings to narrower roles are fine.
+    role_ref = doc.get("roleRef") or {}
+    if isinstance(role_ref, dict) and role_ref.get("name") == "cluster-admin":
+        return ["roleRef is cluster-admin; bind a narrower role"]
+    return []
+
+
 WORKLOAD_RULES = {
     "image-digest": rule_image_digest,
     "resources": rule_resources,
@@ -312,6 +320,8 @@ WORKLOAD_RULES = {
     "name-label": rule_name_label,
 }
 SERVICE_RULES = {"service-type": rule_service_type, "name-label": rule_name_label}
+
+BINDING_RULES = {"cluster-admin-binding": rule_cluster_admin_binding}
 
 APPLICATION_RULES = {
     "app-project": rule_app_project,
@@ -336,6 +346,8 @@ def rules_for(kind):
         return WORKLOAD_RULES
     if kind == "Service":
         return SERVICE_RULES
+    if kind in ("RoleBinding", "ClusterRoleBinding"):
+        return BINDING_RULES
     if kind == "Application":
         return APPLICATION_RULES
     if kind == "AppProject":

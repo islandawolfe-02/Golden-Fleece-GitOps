@@ -59,6 +59,19 @@ expect_exit "build-all renders every component (a second component without a gol
 expect_exit "build-all does not accept the old flat layout (overlays/<name>/kustomization.yaml)" 1 env TOOLS_DIR="$WORK/stub" OVERLAYS_DIR="$WORK/flat" GOLDEN_DIR="$WORK/golden-ok" bash scripts/build-all.sh
 expect_exit "build-all passes with a golden file and no ignore-missing-schemas flag" 0 stub_build "$WORK/golden-ok"
 
+# --bless (step 20b): writes the golden files only when asked; the default never writes one.
+mkdir -p "$WORK/golden-new" "$WORK/golden-none" "$WORK/golden-unwritten"
+expect_exit "build-all --bless writes a golden file per overlay" 0 env TOOLS_DIR="$WORK/stub" OVERLAYS_DIR="$WORK/two" GOLDEN_DIR="$WORK/golden-new" bash scripts/build-all.sh --bless
+[ -s "$WORK/golden-new/dev.yaml" ] && [ -s "$WORK/golden-new/web.yaml" ] && echo "PASS: --bless wrote both golden files" || { echo "FAIL: --bless did not write both golden files"; failures=$((failures + 1)); }
+expect_exit "build-all passes against the files it just blessed" 0 stub_build "$WORK/golden-new"
+expect_exit "build-all without --bless still fails on a missing golden file" 1 stub_build "$WORK/golden-unwritten"
+[ -z "$(ls -A "$WORK/golden-unwritten")" ] && echo "PASS: the default run wrote no golden file" || { echo "FAIL: the default run wrote a golden file"; failures=$((failures + 1)); }
+expect_exit "build-all refuses an unknown option" 2 env TOOLS_DIR="$WORK/stub" OVERLAYS_DIR="$WORK/two" GOLDEN_DIR="$WORK/golden-none" bash scripts/build-all.sh --bles
+if [ ! -x .tools/kustomize ]; then
+  expect_exit "build-all --bless is pending (not blessed) without the tools" 3 env OVERLAYS_DIR="$WORK/one" GOLDEN_DIR="$WORK/golden-none" bash scripts/build-all.sh --bless
+  [ -z "$(ls -A "$WORK/golden-none")" ] && echo "PASS: nothing was blessed without the tools" || { echo "FAIL: files written without the tools"; failures=$((failures + 1)); }
+fi
+
 expect_exit "golden: only a digest differs, so it passes" 0 bash scripts/golden-diff.sh "$SAMPLES/demo.yaml" "$SAMPLES/demo-new-digest.yaml"
 expect_exit "golden: a non-digest line differs, so it fails" 1 bash scripts/golden-diff.sh "$SAMPLES/demo.yaml" "$SAMPLES/demo-other-line.yaml"
 

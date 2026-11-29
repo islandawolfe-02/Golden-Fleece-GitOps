@@ -38,6 +38,11 @@ expect_fail "actions pinned (@v4)"         bash scripts/check-actions-pinned.sh 
 expect_fail "actions pinned (docker://tag)" bash scripts/check-actions-pinned.sh $F/unpinned-docker
 expect_pass "actions pinned (quoted SHA)"  bash scripts/check-actions-pinned.sh $F/pinned-quoted
 expect_fail "LF (CRLF file)"               bash scripts/check-lf.sh $F/crlf
+# Step 20b: tracked text must not hold a personal folder path (generic patterns only).
+expect_fail "local paths (Windows user folder)" bash scripts/check-no-local-paths.sh $F/local-paths-windows
+expect_fail "local paths (WSL user folder)"     bash scripts/check-no-local-paths.sh $F/local-paths-wsl
+expect_fail "local paths (/home/<name>/)"       bash scripts/check-no-local-paths.sh $F/local-paths-home
+expect_pass "local paths (placeholders only)"   bash scripts/check-no-local-paths.sh $F/local-paths-ok
 
 # Spaced-folder proof: the guards once printed PASS without scanning when the path had a space.
 # Each bad fixture is copied under a folder whose name contains a space; the guard must still exit 1.

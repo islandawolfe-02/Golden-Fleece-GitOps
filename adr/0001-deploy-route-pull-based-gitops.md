@@ -72,7 +72,7 @@ Option 2, with these controls. Each is a decision unless it says "option".
 Status of this addendum, part by part:
 - **M1 (moving `release` tag plus digest strategy): ACCEPTED** by the owner on 2026-11-28, "as the basis of the accepted rollback". It supersedes control (a) and the fallback in control (b) above for P5 only.
 - **M3 (rollback workflow and expand-then-contract rule): ACCEPTED** by the owner on 2026-11-28, with one decision: the retag tool is **`docker buildx imagetools create`**, not crane (the `crane tag` alternative below is dropped). Pinned version and scan: `pending scan (needs network: Mac or CI)`.
-- **M2 (old repo and Kustomize): stays tied to ADR 0011** (still Proposed).
+- **M2 (old repo and Kustomize): stays tied to ADR 0011** (ADR 0011 accepted by the owner, 2026-11-28).
 
 **M1. Digest pinning through a moving `release` tag.**
 - CI moves the tag `release` **only** when the owner publishes a GitHub release, after tests and the vulnerability gate. Every other build keeps `sha-<commit>`. The `vX.Y.Z` tag is still pushed for humans.

@@ -33,8 +33,20 @@ what runs. Argo CD watches `main`, and the root Application `p5-root` creates on
 
 ## Run the checks (work laptop or CI, no cluster needed)
 
-`bash scripts/run-tests.sh all` (from WSL). Lines starting with `PENDING` are not passes: they name what only the Mac
-or CI can finish (placeholder digests, placeholder Action SHAs).
+`bash scripts/run-tests.sh all` (from WSL) runs the checks and then the release-readiness gates (placeholder digests,
+placeholder Action SHAs, digests on both architectures, the pinned tools, the render and golden files, the Image Updater
+controller). It ends with one line:
+
+- `ALL GATES PASS` and exit 0: ready.
+- `NOT DEPLOYABLE YET: N gates PENDING or FAILING` and exit 3: a gate is pending (it names what only the Mac or CI can
+  finish) and the repo must not be deployed. Exit 1 means a check or a gate is broken, which is never expected.
+
+`bash scripts/run-tests.sh checks` and `... gates` run each half alone. Exit 3 with the PENDING summary is the expected result
+on the work laptop; the earlier "exit 0 with 2 PENDING lines" no longer applies.
+
+`bash scripts/build-all.sh --bless` (on the Mac, with the pinned tools) writes the golden files; see `docs/bootstrap.md`.
+
+Evidence redacted 2026-11-29: the local folder path replaced with a placeholder; nothing else changed.
 
 ## Reach the game and Grafana (on the Mac only)
 

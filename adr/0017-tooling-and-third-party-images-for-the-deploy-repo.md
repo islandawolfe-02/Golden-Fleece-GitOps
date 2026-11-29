@@ -1,8 +1,8 @@
 # ADR 0017: Tooling and third-party images for the deploy repo (`Golden-Fleece-GitOps`)
 
-- Status: **Proposed** (awaiting owner decision)
+- Status: **Accepted** (owner, 2026-11-29; closed by the parent on the owner's instruction)
 - Date: 2026-11-29
-- Relates to: ADR 0011 (new deploy repo, Accepted), ADR 0001 (Image Updater), ADR 0009 (Fluent Bit), [golden-fleece-gitops.md](../golden-fleece-gitops.md) sections 1.5, 10 and 11
+- Relates to: ADR 0011 (new deploy repo, Accepted), ADR 0001 (Image Updater), ADR 0009 (Fluent Bit), golden-fleece-gitops.md (planning notes, not in this repo) sections 1.5, 10 and 11
 
 ## Context
 ADR 0011 says the new deploy repo has no renderer and checks itself with "one small tested script" and CI (`kustomize build`, schema check, policy check, digest check). It does not name the tools. The project rule is: no new dependency without an ADR, every tool pinned exactly, and a scan named for each. The repo also runs about seven third-party images that no app repo builds (Argo CD and its Redis, Image Updater, NGINX for the gateway, Fluent Bit, Loki, Grafana). Choosing the check tools and the policy language is costly to reverse because every later rule is written in it.
@@ -35,4 +35,4 @@ Option 1.
 - Every rule has one failing fixture (RED) and a passing manifest (GREEN), kept as evidence.
 - If PyYAML or the binaries cannot be downloaded on the work laptop, the render-based checks are `pending (CI or Mac)`, never "passed".
 - Cost to reverse: moderate (rules rewritten in another language), which is why this is an ADR.
-- Status stays `Proposed` until the owner accepts it.
+- The owner accepted it on 2026-11-29 together with the GitOps plan.

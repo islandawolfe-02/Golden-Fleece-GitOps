@@ -7,7 +7,7 @@ $ python3 -m unittest tests.test_components; bash scripts/test-harness.sh
 ERROR: test_listens_on_all_interfaces_inside_the_pod (tests.test_components.TestCollector.test_listens_on_all_interfaces_inside_the_pod)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 194, in test_listens_on_all_interfaces_inside_the_pod
+  File "<base>/Golden-Fleece-GitOps/tests/test_components.py", line 194, in test_listens_on_all_interfaces_inside_the_pod
     self.assertIn({"name": "LISTEN_HOST", "value": "0.0.0.0"}, self.container["env"])
                                                                ~~~~~~~~~~~~~~^^^^^^^
 KeyError: 'env'
@@ -16,10 +16,10 @@ KeyError: 'env'
 ERROR: test_listens_on_all_interfaces_inside_the_pod (tests.test_components.TestModel.test_listens_on_all_interfaces_inside_the_pod)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 235, in test_listens_on_all_interfaces_inside_the_pod
+  File "<base>/Golden-Fleece-GitOps/tests/test_components.py", line 235, in test_listens_on_all_interfaces_inside_the_pod
     self.assertEqual("0.0.0.0", self._env_entry("LISTEN_HOST")["value"])
                                 ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
-  File "/mnt/c/Offline_Codes/Repositories/SWE-Bootcamp-Projects/Capstone Project/Golden-Fleece-GitOps/tests/test_components.py", line 214, in _env_entry
+  File "<base>/Golden-Fleece-GitOps/tests/test_components.py", line 214, in _env_entry
     return [e for e in self.container["env"] if e["name"] == name][0]
            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
 IndexError: list index out of range

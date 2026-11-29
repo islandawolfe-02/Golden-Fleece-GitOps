@@ -1,0 +1,28 @@
+parent SHA: 7145e8d6598ea0dbd5740b76b4ad50973ad9f75a
+executed on work laptop (WSL, 2026-11-29)
+command: bash scripts/test-harness.sh; bash scripts/check-lf.sh
+PASS: install-tools refuses a wrong checksum (exit 1)
+PASS: nothing was unpacked after the refusal
+PASS: install-tools accepts the right checksum (exit 0)
+PASS: the tool was installed
+PASS: install-tools reports a TBD checksum as pending, not installed (exit 3)
+PASS: install-tools refuses a platform missing from the lock (exit 1)
+PASS: build-all fails with no overlay (exit 1)
+PASS: build-all is pending (not passed) without the tools (exit 3)
+PASS: build-all fails when an overlay has no golden file (exit 1)
+PASS: build-all renders every component (a second component without a golden file fails) (exit 1)
+PASS: build-all does not accept the old flat layout (overlays/<name>/kustomization.yaml) (exit 1)
+PASS: build-all passes with a golden file and no ignore-missing-schemas flag (exit 0)
+PASS: build-all --bless writes a golden file per overlay (exit 0)
+PASS: --bless wrote both golden files
+PASS: build-all passes against the files it just blessed (exit 0)
+PASS: build-all without --bless still fails on a missing golden file (exit 1)
+PASS: the default run wrote no golden file
+PASS: build-all refuses an unknown option (exit 2)
+PASS: build-all --bless is pending (not blessed) without the tools (exit 3)
+PASS: nothing was blessed without the tools
+PASS: golden: only a digest differs, so it passes (exit 0)
+PASS: golden: a non-digest line differs, so it fails (exit 1)
+PASS test-harness
+PASS check-lf
+exit=0

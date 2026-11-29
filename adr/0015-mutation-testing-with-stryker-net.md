@@ -2,7 +2,7 @@
 
 - Status: **Accepted** (owner, 2026-11-28)
 - Date: 2026-11-28
-- Relates to: ADR 0014 (dev-only tooling), ADR 0008 and 0010 (boards), [golden-fleece-quest-services.md](../golden-fleece-quest-services.md) sections 6, 8 and step 20, ARCHITECTURE.md section 17
+- Relates to: ADR 0014 (dev-only tooling), ADR 0008 and 0010 (boards), golden-fleece-quest-services.md (planning notes, not in this repo) sections 6, 8 and step 20, ARCHITECTURE.md section 17
 
 ## Context
 The backend is the showcase, and the owner must explain every test live. A passing test suite proves the tests agree with the code, not that they would notice wrong code. **Mutation testing** changes the code on purpose (for example `<` becomes `<=`, or `+ 10` becomes `+ 11`) and re-runs the tests. A change that no test notices is a **survived mutant**, which points at a missing or weak test. It is the strongest honest answer to "do your tests actually test anything". It fits the facilitator standards "RED then GREEN" and "pure rules", and it checks the plan's property test (1,000 seeds).
