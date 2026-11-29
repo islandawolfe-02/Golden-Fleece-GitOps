@@ -4,7 +4,7 @@ set -u
 cd "$(dirname "$0")/.."
 run_all() {
   local failed=0 script
-  for script in check-repo-hygiene check-no-attribution check-no-secrets check-actions-pinned check-lf test-guards; do
+  for script in check-repo-hygiene check-no-attribution check-no-secrets check-actions-pinned check-lf test-guards test-policy; do
     bash "scripts/$script.sh" || failed=1
   done
   return "$failed"

@@ -1,0 +1,125 @@
+# Bad fixture for rule 'host-path': a hostPath volume.
+# Everything else matches good.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo
+  labels:
+    app.kubernetes.io/name: demo
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: demo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: demo
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+      - name: prepare
+        image: ghcr.io/example/demo@sha256:0000000000000000000000000000000000000000000000000000000000000001
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 50m
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+      containers:
+      - name: app
+        image: ghcr.io/example/demo@sha256:0000000000000000000000000000000000000000000000000000000000000001
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: logs
+          mountPath: /var/log/demo
+      - name: log-shipper
+        image: ghcr.io/example/shipper@sha256:0000000000000000000000000000000000000000000000000000000000000002
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 50m
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          httpGet:
+            path: /
+            port: 2020
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 2020
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 2020
+        volumeMounts:
+        - name: logs
+          mountPath: /var/log/demo
+          readOnly: true
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: demo-data
+      - name: logs
+        hostPath:
+          path: /var/log
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo
+  labels:
+    app.kubernetes.io/name: demo
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: demo
+  ports:
+  - port: 8080
