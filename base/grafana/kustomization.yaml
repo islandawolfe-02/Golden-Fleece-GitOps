@@ -1,0 +1,18 @@
+# Grafana. Generated ConfigMaps carry a content hash in their names, so a dashboard or datasource change rolls the pod.
+# The supplied dashboard is copied unchanged (see supplied-dashboard.sha256); the datasource has one owned change.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+configMapGenerator:
+  - name: grafana-datasources
+    files:
+      - loki.yaml=datasource-loki.conf
+  - name: grafana-dashboard-provider
+    files:
+      - dashboards.yaml=dashboards-provider.conf
+  - name: grafana-dashboards
+    files:
+      - dashboards/hint-request-evidence.json
+      - dashboards/request-trace.json

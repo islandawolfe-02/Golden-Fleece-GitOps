@@ -110,6 +110,47 @@ class TestLoki(unittest.TestCase):
         self.assertEqual("/loki", config["common"]["path_prefix"])
 
 
+class TestGrafana(unittest.TestCase):
+    def setUp(self):
+        self.deployment = only("grafana", "Deployment")
+        self.pod = pod_spec(self.deployment)
+        self.container = self.pod["containers"][0]
+        self.env = {e["name"]: e.get("value") for e in self.container["env"]}
+
+    def test_anonymous_viewer_and_no_login_form(self):
+        # GQ9 = A: no admin password to keep; dashboards only.
+        self.assertEqual("true", self.env["GF_AUTH_ANONYMOUS_ENABLED"])
+        self.assertEqual("Viewer", self.env["GF_AUTH_ANONYMOUS_ORG_ROLE"])
+        self.assertEqual("true", self.env["GF_AUTH_DISABLE_LOGIN_FORM"])
+
+    def test_pod_is_labelled_for_the_network_policies_and_has_one_replica(self):
+        self.assertEqual(1, self.deployment["spec"]["replicas"])
+        self.assertEqual("grafana", self.deployment["spec"]["template"]["metadata"]["labels"][NAME])
+
+    def test_limits_match_the_memory_budget(self):
+        resources = self.container["resources"]
+        self.assertEqual({"cpu": "50m", "memory": "96Mi"}, resources["requests"])
+        self.assertEqual({"cpu": "500m", "memory": "256Mi"}, resources["limits"])
+
+    def test_probe_is_api_health_on_3000(self):
+        for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
+            with self.subTest(probe=probe):
+                http = self.container[probe]["httpGet"]
+                self.assertEqual(("/api/health", 3000), (http["path"], http["port"]))
+
+    def test_provisioning_volumes_are_read_only_config_maps(self):
+        mounts = {m["name"]: m for m in self.container["volumeMounts"]}
+        for name in ("datasources", "dashboard-provider", "dashboards"):
+            with self.subTest(volume=name):
+                self.assertIs(True, mounts[name]["readOnly"])
+        self.assertEqual("/var/lib/grafana/dashboards", mounts["dashboards"]["mountPath"])  # the supplied provider path
+
+    def test_service_is_cluster_ip_on_3000(self):
+        service = only("grafana", "Service")
+        self.assertEqual("ClusterIP", service["spec"].get("type", "ClusterIP"))
+        self.assertEqual([3000], [p["port"] for p in service["spec"]["ports"]])
+
+
 class TestWorkloadsMatchTheFlowData(unittest.TestCase):
     """Plan 1.3: a Deployment's label and ports must appear in tests/flows.yaml, so workloads and policies cannot drift."""
 

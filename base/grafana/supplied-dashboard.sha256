@@ -1,0 +1,6 @@
+# SHA-256 of the supplied dashboard (plan 7.3, step 9). Taken from the Week 5 package, grafana/dashboards/hint-request-evidence.json.
+# The package file has CRLF line endings: its SHA-256 is 7570a7a93756f282aa11c5d77767245b135e628d85114782c8fa7999ff1d6e3e.
+# This repo keeps LF everywhere, so the copy below is the same bytes with CR removed; that is the only difference.
+# The next two lines are what scripts/check_grafana.py verifies (hash, then path relative to this folder).
+c7188dff108a41bf8bd37521f2ac77108f75457118b9dfc3662cab7a57d1e4a9  dashboards/hint-request-evidence.json
+37d9e4dfe1df8d6c3e9b1c08732b627e6295c6060022057e04cf20b3dbef4512  dashboards-provider.conf
