@@ -1,0 +1,76 @@
+# Hint: asks the simulated model for advice, validates the answer with the C# rules and falls back if it is bad
+# (plan 2, criterion 4). Stateless, so no volume. No namespace here: overlays/mac sets gf-backend.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hint
+  labels:
+    app.kubernetes.io/name: hint
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hint
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hint  # the network policies select on this label
+        app.kubernetes.io/part-of: golden-fleece
+    spec:
+      automountServiceAccountToken: false  # no P5 pod talks to the Kubernetes API
+      securityContext:
+        runAsNonRoot: true
+        # TBD (blocked: services repo): the hint Containerfile does not exist yet. 10001 is a placeholder user id
+        # (a number, so runAsNonRoot can be checked); replace with the numeric APP_UID of the pinned image.
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: hint
+          # Bootstrap placeholder digest (sha256 followed by 64 zeros), plan 3.5: the real digest is
+          # TBD (blocked: network), pending scan. check-no-placeholders (step 17) must pass before the root app is applied.
+          image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/hint@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          env:
+            # The Service name of the egress gateway, never the model. This is the only way out of the namespace
+            # (network policy hint-egress, flow F5); a direct model URL would be refused by policy D4 and would
+            # skip the gateway's single-route, rate and size limits.
+            - {name: MODEL_URL, value: "http://egress-gateway.gf-egress.svc.cluster.local:8080"}
+            # 0.0.0.0 here is inside the pod only: the Service and the network policy decide who can reach it.
+            - {name: ASPNETCORE_URLS, value: "http://0.0.0.0:8080"}
+            # .NET tuning (plan 6): workstation GC, one processor, heap capped below the 160Mi limit
+            # (0x6000000 = 96 MiB, a starting guess, TBD measure with kubectl top).
+            - {name: DOTNET_gcServer, value: "0"}
+            - {name: DOTNET_PROCESSOR_COUNT, value: "1"}
+            - {name: DOTNET_GCHeapHardLimit, value: "0x6000000"}
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests: {cpu: 50m, memory: 80Mi}  # plan 6: 8a estimate 0.1 to 0.2 GiB per .NET service
+            limits: {cpu: 500m, memory: 160Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true  # hint writes nothing to disk except the .NET temp folder below
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+          # /health is process-only (services plan): a slow or broken model must not make the pod NotReady, because
+          # the fallback hint is the correct answer in that case.
+          startupProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 20
+            failureThreshold: 3
+      volumes:
+        - name: tmp  # .NET needs a writable temp folder on a read-only root
+          emptyDir:
+            sizeLimit: 16Mi

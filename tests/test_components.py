@@ -383,6 +383,52 @@ class TestSessionStore(unittest.TestCase):
         self.assertEqual([8080], [p["port"] for p in service["spec"]["ports"]])
 
 
+class TestHint(unittest.TestCase):
+    """Step 14: the hint adapter. It may reach the simulated model only through the egress gateway."""
+
+    def setUp(self):
+        self.deployment = only("hint", "Deployment")
+        self.pod = pod_spec(self.deployment)
+        self.container = self.pod["containers"][0]
+        self.env = {e["name"]: e.get("value") for e in self.container.get("env") or []}
+
+    def test_pod_is_labelled_for_the_network_policies_and_has_one_replica(self):
+        self.assertEqual(1, self.deployment["spec"]["replicas"])
+        self.assertEqual("hint", self.deployment["spec"]["template"]["metadata"]["labels"][NAME])
+
+    def test_model_url_names_the_egress_gateway_service_and_never_the_model(self):
+        url = self.env["MODEL_URL"]
+        self.assertEqual("http://egress-gateway.gf-egress.svc.cluster.local:8080", url)
+        self.assertNotIn("model", url.replace("egress-gateway", ""))
+        self.assertNotIn("5056", url)
+
+    def test_it_does_not_know_the_session_store(self):
+        # Design choice Q5: game-api sends the state, so hint has no store address (and policy D1 refuses it anyway).
+        self.assertFalse([k for k in self.env if "SESSION_STORE" in k or "GAME_DB" in k])
+        self.assertEqual([], [v for v in self.pod.get("volumes") or [] if "persistentVolumeClaim" in v])
+
+    def test_port_and_probes_use_health_on_8080(self):
+        self.assertEqual([8080], [p["containerPort"] for p in self.container["ports"]])
+        for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
+            with self.subTest(probe=probe):
+                http = self.container[probe]["httpGet"]
+                self.assertEqual(("/health", 8080), (http["path"], http["port"]))
+
+    def test_limits_match_the_memory_budget(self):
+        resources = self.container["resources"]
+        self.assertEqual({"cpu": "50m", "memory": "80Mi"}, resources["requests"])
+        self.assertEqual({"cpu": "500m", "memory": "160Mi"}, resources["limits"])
+
+    def test_image_is_pinned_by_digest_form_and_is_the_services_hint(self):
+        self.assertRegex(self.container["image"], r"golden-fleece-quest-services/hint@sha256:[0-9a-f]{64}$")
+
+    def test_service_is_cluster_ip_on_8080(self):
+        service = only("hint", "Service")
+        self.assertEqual("ClusterIP", service["spec"].get("type", "ClusterIP"))
+        self.assertEqual("hint", service["spec"]["selector"][NAME])
+        self.assertEqual([8080], [p["port"] for p in service["spec"]["ports"]])
+
+
 class TestWorkloadsMatchTheFlowData(unittest.TestCase):
     """Plan 1.3: a Deployment's label and ports must appear in tests/flows.yaml, so workloads and policies cannot drift."""
 

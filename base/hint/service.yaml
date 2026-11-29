@@ -1,0 +1,16 @@
+# ClusterIP only. Only game-api may call it (network policy hint-ingress, flow F3; harbour is refused, case D6).
+apiVersion: v1
+kind: Service
+metadata:
+  name: hint
+  labels:
+    app.kubernetes.io/name: hint
+    app.kubernetes.io/part-of: golden-fleece
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: hint
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
