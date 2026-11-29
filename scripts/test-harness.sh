@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Proves the render harness can fail (plan section 11 step 4). Nothing here uses the network or the real tools:
+# install-tools.sh reads a locally made archive through its TOOLS_MIRROR seam.
+set -u
+cd "$(dirname "$0")/.."
+SAMPLES=tests/golden/selftest
+WORK="$(mktemp -d "/tmp/harness test.XXXX")"  # a space in the path on purpose (the guards once broke on one)
+trap 'rm -rf "$WORK"' EXIT
+failures=0
+
+# expect_exit <label> <wanted exit> <command...>: also prints the command output on a mismatch.
+expect_exit() {
+  local label=$1 wanted=$2; shift 2
+  local output status
+  output=$("$@" 2>&1); status=$?
+  if [ "$status" -eq "$wanted" ]; then echo "PASS: $label (exit $status)"; else echo "FAIL: $label gave exit $status, wanted $wanted: $output"; failures=$((failures + 1)); fi
+}
+
+# A tiny archive holding one file named faketool, and lock files that point at it.
+mkdir -p "$WORK/mirror" "$WORK/src"
+echo "echo fake" > "$WORK/src/faketool"
+tar -czf "$WORK/mirror/faketool.tar.gz" -C "$WORK/src" faketool
+good_sha=$(sha256sum "$WORK/mirror/faketool.tar.gz" | cut -d' ' -f1)
+wrong_sha=0000000000000000000000000000000000000000000000000000000000000000
+printf 'faketool 1.0 testplat %s https://example.invalid/faketool.tar.gz\n' "$wrong_sha" > "$WORK/wrong.lock"
+printf 'faketool 1.0 testplat %s https://example.invalid/faketool.tar.gz\n' "$good_sha" > "$WORK/good.lock"
+printf 'faketool 1.0 testplat TBD https://example.invalid/faketool.tar.gz\n' > "$WORK/tbd.lock"
+
+install() { TOOLS_LOCK="$1" TOOLS_DIR="$WORK/dest-$2" TOOLS_MIRROR="$WORK/mirror" TOOLS_PLATFORM=testplat bash scripts/install-tools.sh; }
+expect_exit "install-tools refuses a wrong checksum" 1 install "$WORK/wrong.lock" wrong
+[ ! -e "$WORK/dest-wrong/faketool" ] && echo "PASS: nothing was unpacked after the refusal" || { echo "FAIL: a refused archive was unpacked"; failures=$((failures + 1)); }
+expect_exit "install-tools accepts the right checksum" 0 install "$WORK/good.lock" good
+[ -f "$WORK/dest-good/faketool" ] && echo "PASS: the tool was installed" || { echo "FAIL: the tool was not installed"; failures=$((failures + 1)); }
+expect_exit "install-tools reports a TBD checksum as pending, not installed" 3 install "$WORK/tbd.lock" tbd
+expect_exit "install-tools refuses a platform missing from the lock" 1 env TOOLS_LOCK="$WORK/good.lock" TOOLS_PLATFORM=otherplat bash scripts/install-tools.sh
+
+mkdir -p "$WORK/no-overlays"
+expect_exit "build-all fails with no overlay" 1 env OVERLAYS_DIR="$WORK/no-overlays" bash scripts/build-all.sh
+if [ ! -x .tools/kustomize ]; then
+  mkdir -p "$WORK/one/dev" && echo "resources: []" > "$WORK/one/dev/kustomization.yaml"
+  expect_exit "build-all is pending (not passed) without the tools" 3 env OVERLAYS_DIR="$WORK/one" bash scripts/build-all.sh
+fi
+
+expect_exit "golden: only a digest differs, so it passes" 0 bash scripts/golden-diff.sh "$SAMPLES/demo.yaml" "$SAMPLES/demo-new-digest.yaml"
+expect_exit "golden: a non-digest line differs, so it fails" 1 bash scripts/golden-diff.sh "$SAMPLES/demo.yaml" "$SAMPLES/demo-other-line.yaml"
+
+if [ "$failures" -eq 0 ]; then echo "PASS test-harness"; else echo "FAIL test-harness: $failures failure(s)"; exit 1; fi

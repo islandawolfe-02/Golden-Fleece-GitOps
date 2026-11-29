@@ -1,0 +1,20 @@
+parent SHA: a22a58e (branch build/step-04-kustomize-harness; tree = the step commit)
+executed on work laptop (WSL, 2026-11-29)
+network parts: tools.lock checksums are TBD (blocked: the binary download was refused by the laptop's permission check); render checks are pending (CI or Mac), not passed
+command: bash scripts/run-tests.sh all
+PASS test-guards
+PASS test-policy
+PASS: install-tools refuses a wrong checksum (exit 1)
+PASS: install-tools accepts the right checksum (exit 0)
+PASS: the tool was installed
+PASS: install-tools reports a TBD checksum as pending, not installed (exit 3)
+PASS: install-tools refuses a platform missing from the lock (exit 1)
+PASS: build-all fails with no overlay (exit 1)
+PASS: build-all is pending (not passed) without the tools (exit 3)
+PASS: golden: only a digest differs, so it passes (exit 0)
+PASS: golden: a non-digest line differs, so it fails (exit 1)
+PASS test-harness
+exit=0
+pending: kustomize 5.8.3 has no checksum in tools.lock (TBD, blocked: network)
+pending: kubeconform 0.8.0 has no checksum in tools.lock (TBD, blocked: network)
+real install-tools exit=3
