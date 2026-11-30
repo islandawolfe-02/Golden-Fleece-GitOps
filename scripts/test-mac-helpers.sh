@@ -83,4 +83,21 @@ expect_exit "capture refuses to claim the Mac label on another OS" 2 env CAPTURE
 expect_exit "capture refuses a command that would print a Secret" 2 cap leaky -- kubectl get secret harbour-tls -o yaml
 expect_exit "capture refuses a name with a slash" 2 cap ../escape -- echo hi
 
+# --- play.sh (one command to reach the game from the Mac) ---
+# A fake kubectl that records its arguments and exits at once, as a dropped port-forward does.
+cat > "$WORK/fake/kubectl-drop" <<'FAKE'
+#!/usr/bin/env bash
+echo "$*" >> "$FAKE_LOG"
+exit 1
+FAKE
+chmod +x "$WORK/fake/kubectl-drop"
+play() { env KUBECTL="$WORK/fake/kubectl-drop" FAKE_LOG="$WORK/play.log" PLAY_RETRY_SECONDS=0 "$@" bash scripts/play.sh; }
+rm -f "$WORK/play.log"
+expect_exit "play restarts a dropped tunnel and stops after the test limit" 1 play PLAY_MAX_RESTARTS=2
+expect_text "play prints the address to open" "https://localhost:8443"
+if [ "$(wc -l < "$WORK/play.log" 2>/dev/null || echo 0)" -eq 3 ]; then echo "PASS: play started the tunnel 3 times (1 + 2 restarts)"; else echo "FAIL: play did not start the tunnel 3 times"; failures=$((failures + 1)); fi
+if grep -q -- "--address 127.0.0.1" "$WORK/play.log" 2>/dev/null && ! grep -q "0\.0\.0\.0" "$WORK/play.log" 2>/dev/null; then echo "PASS: play binds 127.0.0.1 only"; else echo "FAIL: play must bind 127.0.0.1 only"; failures=$((failures + 1)); fi
+if grep -q -- "-n gf-frontend port-forward --address 127.0.0.1 svc/harbour 8443:443" "$WORK/play.log" 2>/dev/null; then echo "PASS: play forwards harbour 8443 to 443"; else echo "FAIL: play does not forward svc/harbour 8443:443"; failures=$((failures + 1)); fi
+expect_exit "play refuses a non-number restart limit" 2 play PLAY_MAX_RESTARTS=abc
+
 if [ "$failures" -eq 0 ]; then echo "PASS test-mac-helpers"; else echo "FAIL test-mac-helpers: $failures failure(s)"; exit 1; fi
