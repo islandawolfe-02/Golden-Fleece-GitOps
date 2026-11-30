@@ -57,6 +57,9 @@ kubectl -n gf-frontend port-forward --address 127.0.0.1 svc/harbour 8443:443
 kubectl -n gf-observability port-forward --address 127.0.0.1 svc/grafana 3000:3000
 ```
 
+Or, for the game, one command that reopens the tunnel when harbour restarts (Ctrl-C stops it):
+`bash scripts/play.sh`
+
 Open the game at `https://localhost:8443` (the mkcert certificate is trusted by the Mac browser). Open Grafana at
 `http://127.0.0.1:3000`, **not** `http://localhost:3000`. Why: the game answers with an HSTS header (the browser rule
 "always use HTTPS for this name"), and HSTS applies to the name `localhost` on every port, so the browser would upgrade
