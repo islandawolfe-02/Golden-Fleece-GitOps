@@ -1,0 +1,15 @@
+parent SHA f8945c0 (merge commit); executed on work laptop (WSL, 2026-11-30); run-tests.sh all
+f8945c0b7acfb2450ab3acc434f09ea9e4756da3
+EXIT 3
+PENDING check-no-placeholders: 11 placeholder digest line(s) in overlays/ (pin on the Mac with scripts/pin-first-digests.sh; the root app must not be applied before this passes)
+PENDING check-action-shas-real: 9 Action pin(s) are still the all-zero placeholder (TBD (blocked: network); read the SHAs on the Mac before the first push)
+PASS: all gates passing reads ALL GATES PASS and exits 0 (exit 0)
+PASS: a gate that is broken (exit 2) is FAILING and exits 1 (exit 1)
+PASS: a broken gate is called FAILING
+PENDING gate: bash scripts/check-no-placeholders.sh (exit 1): FAIL: placeholder digest(s) present: 11 line(s)
+PENDING gate: bash scripts/check-action-shas-real.sh (exit 1): FAIL: placeholder Action pin(s): 9 line(s)
+PENDING gate: bash scripts/check-digests.sh (exit 3): pending (CI or Mac): docker is not available
+PENDING gate: bash scripts/install-tools.sh (exit 3): pending: kubeconform 0.8.0 has no checksum in tools.lock (TBD, blocked: network)
+PENDING gate: bash scripts/build-all.sh (exit 3): pending (CI or Mac): run scripts/install-tools.sh first
+PENDING gate: bash scripts/check-image-updater.sh (exit 1): NOT READY check-image-updater: base/image-updater has no controller Deployment and no remote base pinned to a commit
+NOT DEPLOYABLE YET: 6 gates PENDING or FAILING
