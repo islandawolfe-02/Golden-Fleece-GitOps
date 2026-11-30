@@ -1,1 +1,2 @@
 ran in <base>/Golden-Fleece-GitOps and /home/<user>/x and /tmp/work
+mac paths look like /Users/<user>/.kube and <base>/x

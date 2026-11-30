@@ -1,0 +1,11 @@
+parent SHA 82b90f7; executed on work laptop (WSL, 2026-11-30); RED for step 20d
+FAIL: component unit tests gave exit 1, wanted 0
+FAIL test-components: 1 failure(s)
+test-components exit 1
+FAIL: local paths (macOS /Users/<name>/) gave exit 0 on a bad fixture (expected 1)
+FAIL test-guards: 1 failure(s)
+test-guards exit 1
+FAIL: digest gate with only placeholder digests is pending gave exit 0, wanted 3
+FAIL: it says PENDING, not PASS (no 'PENDING')
+FAIL test-release-gates: 2 failure(s)
+test-release-gates exit 1
