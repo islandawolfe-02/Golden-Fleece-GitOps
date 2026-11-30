@@ -26,6 +26,10 @@ expect_exit "image-updater gate passes with a remote base pinned to a 40-charact
 expect_exit "image-updater gate is an error on a missing folder" 2 bash scripts/check-image-updater.sh "$F/does-not-exist"
 expect_exit "the real repo is NOT READY for the Image Updater today" 1 bash scripts/check-image-updater.sh
 
+# --- digest gate: placeholders only means nothing was checked, so PENDING (exit 3), never PASS ---
+expect_exit "digest gate with only placeholder digests is pending" 3 env IMAGETOOLS=true bash scripts/check-digests.sh tests/fixtures/digests-placeholder
+expect_text "it says PENDING, not PASS" "PENDING"
+
 # --- run-tests.sh: GATE_LIST is a test seam, one "command|pending exit codes" per line ---
 gates() { env GATE_LIST="$1" bash scripts/run-tests.sh gates; }
 expect_exit "all gates passing reads ALL GATES PASS and exits 0" 0 gates $'true|1'

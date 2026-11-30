@@ -169,6 +169,11 @@ class TestCollector(unittest.TestCase):
                 http = self.container[probe]["httpGet"]
                 self.assertEqual(("/healthz", 4319), (http["path"], http["port"]))
 
+    def test_command_is_set_because_args_would_replace_the_image_cmd(self):
+        # The collector image sets CMD and no ENTRYPOINT, so `args` alone replaces CMD and the container would try to
+        # exec "--port". The command must name the program.
+        self.assertEqual(["python", "collector.py"], self.container.get("command"))
+
     def test_args_point_the_collector_at_the_cluster_loki_and_its_port(self):
         # The supplied flags are --port, --out and --loki (collector.py). Without --loki it is a local mock, which is
         # not Grafana evidence, so the Loki URL is the one thing this test must see.

@@ -42,6 +42,7 @@ expect_fail "LF (CRLF file)"               bash scripts/check-lf.sh $F/crlf
 expect_fail "local paths (Windows user folder)" bash scripts/check-no-local-paths.sh $F/local-paths-windows
 expect_fail "local paths (WSL user folder)"     bash scripts/check-no-local-paths.sh $F/local-paths-wsl
 expect_fail "local paths (/home/<name>/)"       bash scripts/check-no-local-paths.sh $F/local-paths-home
+expect_fail "local paths (macOS /Users/<name>/)"     bash scripts/check-no-local-paths.sh $F/local-paths-mac
 expect_pass "local paths (placeholders only)"   bash scripts/check-no-local-paths.sh $F/local-paths-ok
 expect_pass "local paths (this repo, the guard must not match itself)" bash scripts/check-no-local-paths.sh
 

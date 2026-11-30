@@ -45,3 +45,6 @@ pod can sit in `ImagePullBackOff` because no Application is applied until the pl
   exist yet, NGINX exits ("host not found") and the pod restarts (`CrashLoopBackOff`) until the model Service is there. It
   heals itself once the `model` Application has synced; no action is needed and no resolver is configured on purpose.
   Check with `kubectl -n gf-egress get pods -w`.
+- The harbour edge proxy (`gf-frontend`) resolves `game-api` once, when NGINX starts, and the egress gateway does the same for
+  `model`. Either pod may restart a few times until game-api and model are Ready; this also heals itself. Argo CD sync waves
+  order the Applications, so it settles once the upstream Services exist. The NGINX config is not changed on purpose.

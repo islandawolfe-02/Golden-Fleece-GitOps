@@ -1,0 +1,2 @@
+# allowed
+ghcr.io/example/app

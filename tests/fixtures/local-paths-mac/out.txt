@@ -1,0 +1,1 @@
+kubeconfig at /Users/alice/.kube/config

@@ -11,6 +11,7 @@ tools="${IMAGETOOLS:-docker buildx imagetools}"
 command -v "${tools%% *}" >/dev/null 2>&1 || { echo "pending (CI or Mac): ${tools%% *} is not available"; exit 3; }
 PLACEHOLDER="sha256:$(printf '0%.0s' $(seq 64))"
 failed=0
+verified=0
 allowed="$(grep -vE '^(#|$)' "$root/promotion/allowed-images.txt")"
 
 # Each overlay entry is "- name: X" followed by "digest: sha256:..."; print "X digest" pairs.
@@ -18,6 +19,7 @@ pairs="$(grep -rhE -A1 '^[[:space:]]*- name: ' "$root/overlays" --include=kustom
 [ -n "$pairs" ] || { echo "FAIL: no image entries found under overlays/"; exit 1; }
 while read -r name digest; do
   if [ "$digest" = "$PLACEHOLDER" ]; then echo "skipped placeholder: $name"; continue; fi
+  verified=$((verified + 1))
   manifest="$($tools inspect --raw "$name@$digest")" || { echo "FAIL: $name@$digest cannot be read"; failed=1; continue; }
   for arch in amd64 arm64; do
     printf '%s' "$manifest" | grep -qE "\"architecture\"[[:space:]]*:[[:space:]]*\"$arch\"" \
@@ -28,4 +30,7 @@ while read -r name digest; do
     [ "$now" = "$digest" ] || { echo "FAIL: $name is $digest but release now points to $now (stale proposal)"; failed=1; }
   fi
 done <<< "$pairs"
-[ "$failed" -eq 0 ] && echo "PASS check-digests" || { echo "FAIL check-digests"; exit 1; }
+[ "$failed" -eq 0 ] || { echo "FAIL check-digests"; exit 1; }
+# A check that skipped everything proved nothing: pending, not pass.
+[ "$verified" -gt 0 ] || { echo "PENDING check-digests: every digest is a placeholder, nothing was verified"; exit 3; }
+echo "PASS check-digests"
