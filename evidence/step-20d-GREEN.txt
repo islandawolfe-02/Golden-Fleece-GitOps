@@ -1,0 +1,25 @@
+parent SHA 82b90f7; executed on work laptop (WSL, 2026-11-30); GREEN for step 20d (affected suites)
+PASS test-components
+test-components exit 0
+PASS test-guards
+test-guards exit 0
+PASS: a gate that is broken (exit 2) is FAILING and exits 1 (exit 1)
+PASS: a broken gate is called FAILING
+PASS test-release-gates
+test-release-gates exit 0
+PASS check-no-local-paths
+check-no-local-paths exit 0
+PASS check-no-secrets
+check-no-secrets exit 0
+PASS check-lf
+check-lf exit 0
+PASS check-no-attribution
+check-no-attribution exit 0
+PASS test-ci
+test-ci exit 0
+PASS test-bootstrap
+test-bootstrap exit 0
+PASS test-policy
+test-policy exit 0
+24:        # TBD (blocked: services repo): the collector Containerfile does not exist yet. 10001 is a placeholder
+33:          # TBD (blocked: network), pending scan. check-no-placeholders (step 17) must pass before the root app is applied.
