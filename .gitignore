@@ -11,3 +11,5 @@ bin/
 .tools/
 __pycache__/
 *.pyc
+
+/tool-cleanup-instructions.txt

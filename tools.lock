@@ -1,9 +1,7 @@
 # Pinned tools (ADR 0017). Columns: name version platform sha256 url
 # A sha256 of TBD means "not yet taken from a real download": install-tools.sh refuses it (exit 3, pending).
-# Versions were read from the official release pages' API on 2026-11-29. The checksums are TBD (blocked: the
-# binary download was not permitted on the work laptop); fill them in from a real download in CI or on the Mac,
-# then compare with the CHECKSUMS file published on the same release page.
-kustomize 5.8.3 linux_amd64 TBD https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.8.3/kustomize_v5.8.3_linux_amd64.tar.gz
-kustomize 5.8.3 darwin_arm64 TBD https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.8.3/kustomize_v5.8.3_darwin_arm64.tar.gz
-kubeconform 0.8.0 linux_amd64 TBD https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
-kubeconform 0.8.0 darwin_arm64 TBD https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-darwin-arm64.tar.gz
+# Archive SHA-256 values verified on the Mac against the publishers' release checksum lists.
+kustomize 5.8.3 linux_amd64 cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61 https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.8.3/kustomize_v5.8.3_linux_amd64.tar.gz
+kustomize 5.8.3 darwin_arm64 4cbb08e209d8fff47cd60bfb6407daaf5ee699f9b9295849a1065024fac2d1ef https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.8.3/kustomize_v5.8.3_darwin_arm64.tar.gz
+kubeconform 0.8.0 linux_amd64 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883 https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+kubeconform 0.8.0 darwin_arm64 f84f4dfbebf4a6b0b230385fa065a39ea35e02608c2b50d025dcf64775a69d67 https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-darwin-arm64.tar.gz
