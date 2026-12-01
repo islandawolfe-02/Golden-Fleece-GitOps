@@ -4,3 +4,6 @@ kind: Kustomization
 namespace: argocd  # the base sets none, so one base can serve more than one installation
 resources:
   - ../../../base/image-updater
+images:
+  - name: quay.io/argoprojlabs/argocd-image-updater
+    digest: sha256:7f85ddf6089fe61be3b7e05f3d9d3aa9376076a884e83477d6249784e00305f9

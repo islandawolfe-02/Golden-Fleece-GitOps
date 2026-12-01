@@ -20,7 +20,8 @@ UNSUPPORTED_KINDS = ("ReplicationController", "PodTemplate", "ApplicationSet")
 # (rule=unknown-kind): a typo such as "Deployement" would otherwise skip every rule and pass.
 # Add a kind here on purpose when a step really needs it (Secret is deliberately absent: made by hand, never in Git).
 PASSIVE_KINDS = ("ConfigMap", "Namespace", "PersistentVolumeClaim", "NetworkPolicy", "ServiceAccount",
-                 "Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding", "CustomResourceDefinition", "Kustomization")
+                 "Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding", "CustomResourceDefinition", "Kustomization",
+                 "ImageUpdater")  # promotion settings are checked by check_promotion.py
 CHECKED_NON_WORKLOAD_KINDS = ("Service", "Application", "AppProject")
 # Where the pod spec lives. Most kinds nest it under spec.template.spec.
 POD_SPEC_PATHS = {
@@ -35,6 +36,7 @@ BAD_SERVICE_TYPES = ("NodePort", "LoadBalancer")
 # Argo CD rules (plan 1.2, GQ1). Namespaces are made by hand on the Mac, so Argo may name only these.
 P5_NAMESPACES = ("gf-frontend", "gf-backend", "gf-egress", "gf-external", "gf-observability")
 ARGO_NAMESPACE = "argocd"
+IMAGE_UPDATER_CONTROLLER = "argocd-image-updater-controller"
 PLATFORM_PROJECT = "p5-platform"
 ALLOWED_PROJECTS = ("p5", PLATFORM_PROJECT)
 ROOT_APP_NAME = "p5-root"
@@ -134,8 +136,13 @@ def rule_privileged(doc):
 
 
 def rule_service_account_token(doc):
+    # The platform controller reads Applications and its deploy key through the API; game pods never do.
+    if (doc.get("kind") == "Deployment" and metadata_of(doc).get("name") == IMAGE_UPDATER_CONTROLLER
+            and metadata_of(doc).get("namespace") == ARGO_NAMESPACE
+            and pod_spec(doc).get("serviceAccountName") == IMAGE_UPDATER_CONTROLLER):
+        return []
     if pod_spec(doc).get("automountServiceAccountToken") is not False:
-        return ["automountServiceAccountToken must be false (no P5 pod talks to the Kubernetes API)"]
+        return ["automountServiceAccountToken must be false outside the Image Updater controller in argocd"]
     return []
 
 

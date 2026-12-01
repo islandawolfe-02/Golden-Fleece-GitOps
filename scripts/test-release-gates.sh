@@ -24,7 +24,7 @@ expect_exit "image-updater gate fails on an unpinned remote base (ref=TBD)" 1 ba
 expect_exit "image-updater gate passes with a controller Deployment" 0 bash scripts/check-image-updater.sh "$F/with-deployment"
 expect_exit "image-updater gate passes with a remote base pinned to a 40-character commit" 0 bash scripts/check-image-updater.sh "$F/remote-pinned"
 expect_exit "image-updater gate is an error on a missing folder" 2 bash scripts/check-image-updater.sh "$F/does-not-exist"
-expect_exit "the real repo is NOT READY for the Image Updater today" 1 bash scripts/check-image-updater.sh
+expect_exit "the real repo has the pinned Image Updater controller" 0 bash scripts/check-image-updater.sh
 
 # --- digest gate: placeholders only means nothing was checked, so PENDING (exit 3), never PASS ---
 expect_exit "digest gate with only placeholder digests is pending" 3 env IMAGETOOLS=true bash scripts/check-digests.sh tests/fixtures/digests-placeholder

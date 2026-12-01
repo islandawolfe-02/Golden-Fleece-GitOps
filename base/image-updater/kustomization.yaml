@@ -2,8 +2,45 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  # TBD (verify on the Mac, V8; blocked: network): the upstream Image Updater manifests come in here as a Kustomize
-  # remote base PINNED TO A COMMIT SHA (never a tag or branch), with the controller image overridden by digest in
-  # overlays/mac/image-updater. The version, the commit, the digest, the scan and the p5-platform kind whitelist
-  # come from reading that pinned manifest; none of them is known here, so nothing is invented.
+  # v1.5.1 components only: the default bundle also creates a credential placeholder; credentials are made by hand.
+  - https://github.com/argoproj-labs/argocd-image-updater//config/crd?ref=26b243cc5c00184007eec13463e705a18fbfd0aa
+  - https://github.com/argoproj-labs/argocd-image-updater//config/rbac?ref=26b243cc5c00184007eec13463e705a18fbfd0aa
+  - https://github.com/argoproj-labs/argocd-image-updater//config/manager?ref=26b243cc5c00184007eec13463e705a18fbfd0aa
+  - controller-config.yaml
   - promotion-config.yaml
+images:
+  - name: argocd-image-updater-controller
+    newName: quay.io/argoprojlabs/argocd-image-updater
+    newTag: v1.5.1  # overlays/mac pins the multi-platform digest
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: argocd-image-updater-controller
+      spec:
+        template:
+          spec:
+            # The controller must watch Applications and read its deploy key through the Kubernetes API.
+            automountServiceAccountToken: true
+            securityContext:
+              seccompProfile: {type: RuntimeDefault}
+            containers:
+              - name: argocd-image-updater-controller
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities: {drop: [ALL]}
+                # Six Applications need modest CPU; leave room for the game on the 4.5 GiB node.
+                # shortcut: memory is estimated, adjust after kubectl top during bring-up.
+                resources:
+                  requests: {cpu: 20m, memory: 64Mi}
+                  limits: {cpu: 250m, memory: 256Mi}
+                # Allow two minutes for the controller's API caches to start.
+                startupProbe:
+                  httpGet: {path: /healthz, port: 8081}
+                  periodSeconds: 2
+                  failureThreshold: 60
+            volumes:
+              - name: tmp
+                emptyDir: {sizeLimit: 128Mi}  # temporary clones of this small deploy repository

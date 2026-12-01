@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Readiness gate (step 20b): base/image-updater must hold the Image Updater controller. Today it holds only the
-# promotion ConfigMap, so its Argo Application would look Healthy with nothing installed. This gate FAILS (NOT READY)
+# Readiness gate (step 20b): base/image-updater must hold the Image Updater controller. A configuration-only
+# Application could look Healthy with nothing installed. This gate FAILS (NOT READY)
 # until a controller Deployment is written there, or the kustomization lists the upstream manifests as a remote
 # base pinned to a full 40-character commit (never a tag, branch or TBD).
 # Usage: check-image-updater.sh [repo-root]   Exit 0 ready, 1 NOT READY, 2 no such folder.

@@ -1,0 +1,31 @@
+executed on Mac (2026-12-01)
+repo commit: 97a62d0
+command: python3 .tools/verify-image-updater.py
+exit: 1
+verification note: Image Updater changes were uncommitted during this run.
+redaction note: personal repository path replaced with <repo>; raw output retained locally.
+--- output ---
+PASS Image Updater v1.5.1 commit: 26b243cc5c00184007eec13463e705a18fbfd0aa
+PASS pinned image index: sha256:7f85ddf6089fe61be3b7e05f3d9d3aa9376076a884e83477d6249784e00305f9 (amd64 and arm64)
+PASS render: 15 expected resources, correct namespaces, pinned controller image
+PASS p5-platform whitelist: exact rendered kinds and root Applications
+PASS check_promotion
+policy_check: 0 violation(s)
+.git/local-docs/image-updater/rendered.yaml - CustomResourceDefinition imageupdaters.argocd-image-updater.argoproj.io failed validation: could not find schema for CustomResourceDefinition
+Summary: 15 resources found in 1 file - Valid: 14, Invalid: 0, Errors: 1, Skipped: 0
+Traceback (most recent call last):
+  File "<repo>/.tools/verify-image-updater.py", line 93, in <module>
+    subprocess.run([
+    ~~~~~~~~~~~~~~^^
+        ".tools/kubeconform", "-strict", "-summary",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        "-schema-location", str(schemas) + "/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        "-schema-location", "default", str(rendered_path),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ], check=True)
+    ^^^^^^^^^^^^^^
+  File "/opt/anaconda3/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['.tools/kubeconform', '-strict', '-summary', '-schema-location', '.git/local-docs/image-updater/schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json', '-schema-location', 'default', '.git/local-docs/image-updater/rendered.yaml']' returned non-zero exit status 1.

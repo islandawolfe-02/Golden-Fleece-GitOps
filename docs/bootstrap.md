@@ -39,6 +39,12 @@ These are `TBD (blocked: network)` in the repo. Do them on a branch on the Mac, 
 Order matters at steps 6 to 9: `harbour` waits in `ContainerCreating` until the Secret `harbour-tls` exists, and no
 pod can sit in `ImagePullBackOff` because no Application is applied until the placeholders are gone.
 
+For Image Updater v1.5.1, the manual deploy-key credential in step 6 must be named
+image-updater-deploy-key in argocd, with the private-key field sshPrivateKey and
+insecure set to the string "false". The latter enables SSH host-key verification
+against Argo CD's known-hosts ConfigMap. The controller's committed ConfigMap
+sets the owner's Git identity and commit-message template.
+
 ## Expected noise at first start
 
 - The egress gateway (`gf-egress`) looks up `model.gf-external` once, when NGINX starts. If the model Service does not

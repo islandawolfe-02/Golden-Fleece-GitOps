@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-image-updater-config
+  labels:
+    app.kubernetes.io/name: image-updater
+    app.kubernetes.io/part-of: golden-fleece
+data:
+  argocd.namespace: argocd
+  watch.namespaces: argocd
+  # The six Applications share one proposal branch, so process them one at a time.
+  max_concurrent_apps: "1"
+  git.user: islandawolfe-02
+  git.email: 353726955+islandawolfe-02@users.noreply.github.com
+  git.commit-message-template: "build: update release image digests"

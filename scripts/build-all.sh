@@ -27,8 +27,14 @@ overlay_files=("$OVERLAYS"/*/*/kustomization.yaml)  # layout: overlays/<installa
 
 failed=0
 for file in "${overlay_files[@]}"; do
-  dir=$(dirname "$file"); name=$(basename "$dir"); out=$(mktemp)
-  if "$TOOLS/kustomize" build "$dir" > "$out" && "$TOOLS/kubeconform" -strict -summary < "$out"; then
+  dir=$(dirname "$file"); name=$(basename "$dir"); out=$(mktemp); schemas=$(mktemp -d)
+  # The updater supplies its custom schema; the non-standalone fallback covers the CRD's recursive schema.
+  if "$TOOLS/kustomize" build "$dir" > "$out" &&
+     python3 scripts/crd-schemas.py "$out" "$schemas" &&
+     "$TOOLS/kubeconform" -strict -summary \
+       -schema-location "$schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
+       -schema-location default \
+       -schema-location 'https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/{{.NormalizedKubernetesVersion}}/{{.ResourceKind}}{{.KindSuffix}}.json' < "$out"; then
     if [ "$BLESS" -eq 1 ]; then
       mkdir -p "$GOLDEN" && cp "$out" "$GOLDEN/$name.yaml" && echo "blessed $GOLDEN/$name.yaml" || failed=1
     # A missing golden file is a failure: comparing against nothing would pass vacuously.
@@ -41,5 +47,6 @@ for file in "${overlay_files[@]}"; do
     echo "FAIL: overlay $name did not render or validate"; failed=1
   fi
   rm -f "$out"
+  rm -rf "$schemas"
 done
 [ "$failed" -eq 0 ] && echo "PASS build-all" || { echo "FAIL build-all"; exit 1; }

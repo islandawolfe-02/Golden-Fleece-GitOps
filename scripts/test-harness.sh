@@ -16,6 +16,8 @@ expect_exit() {
   if [ "$status" -eq "$wanted" ]; then echo "PASS: $label (exit $status)"; else echo "FAIL: $label gave exit $status, wanted $wanted: $output"; failures=$((failures + 1)); fi
 }
 
+expect_exit "Image Updater policy and schema unit tests" 0 python3 -m unittest tests.test_image_updater
+
 # A tiny archive holding one file named faketool, and lock files that point at it.
 mkdir -p "$WORK/mirror" "$WORK/src"
 echo "echo fake" > "$WORK/src/faketool"
