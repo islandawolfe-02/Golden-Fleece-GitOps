@@ -1,0 +1,12 @@
+executed on Mac (2026-12-01)
+repo commit: fb2dd60
+command: python3 .tools/verify-action-pins.py
+exit: 0
+--- output ---
+PASS upstream actions/checkout v7.0.1: 3d3c42e5aac5ba805825da76410c181273ba90b1
+PASS upstream aquasecurity/trivy-action v0.36.0: ed142fd0673e97e23eac54620cfb913e5ce36c25
+PASS all nine workflow references match the verified release commits
+PASS: ci unit tests (exit 0)
+PASS: actions are pinned to 40-character SHAs (exit 0)
+PASS check-action-shas-real (every Action pin is a real SHA)
+PASS test-ci
