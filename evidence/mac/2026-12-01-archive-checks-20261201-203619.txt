@@ -1,0 +1,10 @@
+executed on Mac (2026-12-01)
+repo commit: ca584a6
+command: python3 .tools/verify-and-pin-tools.py
+exit: 0
+--- output ---
+PASS kustomize 5.8.3 linux_amd64: cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61
+PASS kustomize 5.8.3 darwin_arm64: 4cbb08e209d8fff47cd60bfb6407daaf5ee699f9b9295849a1065024fac2d1ef
+PASS kubeconform 0.8.0 linux_amd64: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+PASS kubeconform 0.8.0 darwin_arm64: f84f4dfbebf4a6b0b230385fa065a39ea35e02608c2b50d025dcf64775a69d67
+Updated tools.lock after all four archives passed.

@@ -1,0 +1,7 @@
+executed on Mac (2026-12-01)
+repo commit: ca584a6
+command: bash scripts/install-tools.sh
+exit: 0
+--- output ---
+installed: kustomize 5.8.3 into .tools/
+installed: kubeconform 0.8.0 into .tools/
