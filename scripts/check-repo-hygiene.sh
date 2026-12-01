@@ -24,11 +24,13 @@ else
   fail "local git identity is not the owner's noreply identity"
 fi
 
-# 3. No remote: nothing is pushed from this laptop.
-if [ -z "$(git remote -v)" ]; then
+# 3. The owner publishes from the Mac; the work laptop must still have no remotes.
+if [ "$(uname -s)" = "Darwin" ]; then
+  pass "git remotes are allowed on the Mac"
+elif [ -z "$(git remote -v)" ]; then
   pass "no git remote"
 else
-  fail "a git remote exists"
+  fail "a git remote exists on the work laptop"
 fi
 
 # 4. .gitignore blocks key and credential files.
