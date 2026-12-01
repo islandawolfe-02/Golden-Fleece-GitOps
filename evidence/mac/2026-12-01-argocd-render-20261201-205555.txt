@@ -1,0 +1,11 @@
+executed on Mac (2026-12-01)
+repo commit: d72b4e7
+command: python3 .tools/verify-argocd-bootstrap.py
+exit: 0
+--- output ---
+PASS Argo CD v3.6.3 commit: b4accc482028fd529b3e4508ef9f28977b552b50
+PASS removed Deployment: argocd-applicationset-controller
+PASS removed Deployment: argocd-dex-server
+PASS removed Deployment: argocd-notifications-controller
+Remaining Deployments: argocd-redis, argocd-repo-server, argocd-server
+PASS all 57 other resource identities preserved
