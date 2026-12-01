@@ -50,6 +50,24 @@ expect_pass "local paths (this repo, the guard must not match itself)" bash scri
 # Each bad fixture is copied under a folder whose name contains a space; the guard must still exit 1.
 SPACED="$(mktemp -d "/tmp/guard test.XXXX")"
 trap 'rm -rf "$SPACED"' EXIT
+
+# The Mac publishes; the work laptop's no-remote rule must remain enforced.
+HYGIENE="$SPACED/hygiene"
+mkdir -p "$HYGIENE/scripts" "$HYGIENE/fake"
+cp scripts/check-repo-hygiene.sh "$HYGIENE/scripts/"
+cp .gitattributes .gitignore "$HYGIENE/"
+git init --quiet "$HYGIENE"
+git -C "$HYGIENE" config --local user.name "islandawolfe-02"
+git -C "$HYGIENE" config --local user.email "353726955+islandawolfe-02@users.noreply.github.com"
+git -C "$HYGIENE" remote add origin https://example.invalid/deploy.git
+printf '#!/bin/sh\nprintf "%%s\\n" "$HYGIENE_KERNEL"\n' > "$HYGIENE/fake/uname"
+chmod +x "$HYGIENE/fake/uname"
+hygiene_check() { env PATH="$HYGIENE/fake:$PATH" HYGIENE_KERNEL="$1" bash "$HYGIENE/scripts/check-repo-hygiene.sh"; }
+expect_pass "Mac hygiene with a remote" hygiene_check Darwin
+expect_fail "work laptop hygiene with a remote" hygiene_check Linux
+git -C "$HYGIENE" remote remove origin
+expect_pass "work laptop hygiene without a remote" hygiene_check Linux
+
 # spaced_fail <guard> <fixture-folder>
 spaced_fail() {
   local copy="$SPACED/$2"
