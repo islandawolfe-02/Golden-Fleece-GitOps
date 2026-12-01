@@ -79,28 +79,62 @@ class TestPromotionConfig(unittest.TestCase):
         self.assertIn("rule=overlay-image-not-allowed", result.stdout)
 
     def test_a_tag_other_than_release_is_rejected(self):
-        edit(self.work / CONFIG, "allow-tags: release", "allow-tags: latest")
+        edit(self.work / CONFIG, 'allowTags: "regexp:^release$"', 'allowTags: "regexp:^latest$"')
         result = self.check()
         self.assertEqual(1, result.returncode)
         self.assertIn("rule=updater-tag", result.stdout)
 
     def test_a_strategy_other_than_digest_is_rejected(self):
-        edit(self.work / CONFIG, "update-strategy: digest", "update-strategy: latest")
+        edit(self.work / CONFIG, "updateStrategy: digest", "updateStrategy: semver")
         result = self.check()
         self.assertEqual(1, result.returncode)
         self.assertIn("rule=updater-strategy", result.stdout)
 
     def test_a_write_branch_other_than_image_updates_is_rejected(self):
-        edit(self.work / CONFIG, "git-branch: image-updates", "git-branch: main")
+        edit(self.work / CONFIG, "branch: main:image-updates", "branch: main")
         result = self.check()
         self.assertEqual(1, result.returncode)
         self.assertIn("rule=updater-branch", result.stdout)
 
-    def test_auto_merge_on_is_rejected(self):
-        edit(self.work / CONFIG, 'auto-merge: "false"', 'auto-merge: "true"')
+    def test_automatic_pr_creation_is_rejected(self):
+        edit(self.work / CONFIG, "writeBackTarget: kustomization", "writeBackTarget: kustomization\n      pullRequest: {github: {}}")
         result = self.check()
         self.assertEqual(1, result.returncode)
-        self.assertIn("rule=updater-auto-merge", result.stdout)
+        self.assertIn("rule=updater-review", result.stdout)
+
+    def test_application_overrides_cannot_bypass_the_global_promotion_route(self):
+        edit(self.work / CONFIG, "namePattern: p5-hint", "namePattern: p5-hint\n      writeBackConfig: {method: argocd}")
+        result = self.check()
+        self.assertEqual(1, result.returncode)
+        self.assertIn("rule=updater-application", result.stdout)
+
+    def test_missing_or_duplicate_applications_are_rejected(self):
+        path = self.work / CONFIG
+        document = yaml.safe_load(path.read_text())
+        refs = document["spec"]["applicationRefs"]
+        for changed in (refs[:-1], refs[:-1] + [refs[0]]):
+            with self.subTest(refs=len(changed)):
+                document["spec"]["applicationRefs"] = changed
+                path.write_text(yaml.safe_dump(document))
+                self.assertEqual(1, self.check().returncode)
+
+    def test_a_controller_identity_other_than_the_owner_is_rejected(self):
+        path = self.work / "base/image-updater/controller-config.yaml"
+        edit(path, "git.user: islandawolfe-02", "git.user: someone-else")
+        result = self.check()
+        self.assertEqual(1, result.returncode)
+        self.assertIn("rule=updater-controller-config", result.stdout)
+
+    def test_direct_application_write_back_is_rejected(self):
+        edit(self.work / CONFIG, "method: git:secret:argocd/image-updater-deploy-key", "method: argocd")
+        result = self.check()
+        self.assertEqual(1, result.returncode)
+        self.assertIn("rule=updater-write-back", result.stdout)
+
+    def test_the_config_is_a_real_custom_resource_not_an_inert_config_map(self):
+        document = yaml.safe_load((ROOT / CONFIG).read_text())
+        self.assertEqual("ImageUpdater", document["kind"])
+        self.assertEqual("argocd-image-updater.argoproj.io/v1alpha1", document["apiVersion"])
 
     def test_an_image_in_the_updater_config_outside_the_allow_list_is_rejected(self):
         edit(self.work / CONFIG, SERVICES + "hint", "ghcr.io/someone-else/evil")

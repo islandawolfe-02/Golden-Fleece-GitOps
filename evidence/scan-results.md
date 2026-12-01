@@ -7,6 +7,7 @@ Each row is filled from a real run: command, exit, date and where it ran. Nothin
 |---|---|---|---|---|---|
 | Trivy on every pinned image digest | `aquasecurity/trivy-action` over `scripts/list-images.sh --json` (validate.yml, scan job) | TBD | TBD | pending scan (needs network: CI) | pending scan |
 | Weekly Trivy on the digests on `main` | scan.yml | TBD | TBD | pending scan (needs network: CI) | pending scan |
+| Image Updater v1.5.1: `quay.io/argoprojlabs/argocd-image-updater@sha256:7f85ddf6089fe61be3b7e05f3d9d3aa9376076a884e83477d6249784e00305f9` | Trivy via validate.yml | TBD | TBD | pending scan (needs network: CI) | pending scan |
 | `kustomize` and `kubeconform` binaries | none: pinned by version and SHA-256 in `tools.lock` only | n/a | n/a | n/a | pending scan: no CVE scan of the tool binaries (honest limit, plan section 10) |
 | PyYAML (the only Python dependency) | `pip-audit` | TBD | TBD | pending scan (needs network) | pending scan |
 | Known-vulnerable fixture proving the Trivy job can fail | TBD: the fixture entry is chosen when online | TBD | TBD | pending (needs network) | TBD (blocked: network) |

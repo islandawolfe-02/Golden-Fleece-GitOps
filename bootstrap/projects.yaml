@@ -40,19 +40,18 @@ spec:
     - https://github.com/islandawolfe-02/Golden-Fleece-GitOps.git
   destinations:
     - {server: https://kubernetes.default.svc, namespace: argocd}
-  # TBD (blocked: network): the exact lists must be read from the pinned Image Updater manifest.
-  # Expected from the plan: its CRD, ClusterRole and ClusterRoleBinding (cluster-scoped), and Role, RoleBinding,
-  # ServiceAccount, Deployment, ConfigMap, Service (namespaced). Check them when the manifest is pinned (step 11).
+  # Image Updater v1.5.1 CRD, RBAC and manager components, plus our configuration and the root's Applications.
+  # Credential objects remain a manual bootstrap step.
   clusterResourceWhitelist:
     - {group: apiextensions.k8s.io, kind: CustomResourceDefinition}
     - {group: rbac.authorization.k8s.io, kind: ClusterRole}
     - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding}
   namespaceResourceWhitelist:
     - {group: "", kind: ConfigMap}
-    - {group: "", kind: Service}
     - {group: "", kind: ServiceAccount}
     - {group: apps, kind: Deployment}
     - {group: rbac.authorization.k8s.io, kind: Role}
     - {group: rbac.authorization.k8s.io, kind: RoleBinding}
     # The root app creates one child Application per component in argocd (it moved here from p5, step 5b).
     - {group: argoproj.io, kind: Application}
+    - {group: argocd-image-updater.argoproj.io, kind: ImageUpdater}

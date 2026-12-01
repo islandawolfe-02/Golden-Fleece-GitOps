@@ -4,3 +4,4 @@ docker.io/nginxinc/nginx-unprivileged
 cr.fluentbit.io/fluent/fluent-bit
 docker.io/grafana/loki
 docker.io/grafana/grafana
+quay.io/argoprojlabs/argocd-image-updater

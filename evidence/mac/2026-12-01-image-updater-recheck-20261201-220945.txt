@@ -1,0 +1,14 @@
+executed on Mac (2026-12-01)
+repo commit: 97a62d0
+command: python3 .tools/verify-image-updater.py
+exit: 0
+verification note: Image Updater changes were uncommitted during this run.
+--- output ---
+PASS Image Updater v1.5.1 commit: 26b243cc5c00184007eec13463e705a18fbfd0aa
+PASS pinned image index: sha256:7f85ddf6089fe61be3b7e05f3d9d3aa9376076a884e83477d6249784e00305f9 (amd64 and arm64)
+PASS render: 15 expected resources, correct namespaces, pinned controller image
+PASS p5-platform whitelist: exact rendered kinds and root Applications
+PASS check_promotion
+policy_check: 0 violation(s)
+Summary: 15 resources found in 1 file - Valid: 15, Invalid: 0, Errors: 0, Skipped: 0
+PASS strict schemas and promotion policy: six release images, proposal branch, owner identity

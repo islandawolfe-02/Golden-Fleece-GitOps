@@ -1,35 +1,57 @@
-# The promotion controls as data (plan 3.2), checked by scripts/check_promotion.py. TBD (verify on the Mac, V8): the
-# key names below are this repo's own plain names. The real Image Updater takes the same settings as Application
-# annotations or as an ImageUpdater custom resource, depending on the pinned version (plan 3.1); step 18 maps each
-# line when the Applications are written, and V8 proves one release round trip. Nothing here is a verified
-# upstream key.
-apiVersion: v1
-kind: ConfigMap
+# Image Updater v1.5.1 consumes this resource; scripts/check_promotion.py enforces the reviewed promotion route.
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
 metadata:
   name: image-updater-promotion
   labels:
     app.kubernetes.io/name: image-updater
     app.kubernetes.io/part-of: golden-fleece
-data:
-  # Only these images are ever proposed (promotion/allowed-images.txt, one name per line).
-  images: |
-    ghcr.io/islandawolfe-02/golden-fleece-quest-web/harbour
-    ghcr.io/islandawolfe-02/golden-fleece-quest-services/game-api
-    ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store
-    ghcr.io/islandawolfe-02/golden-fleece-quest-services/hint
-    ghcr.io/islandawolfe-02/golden-fleece-quest-services/model
-    ghcr.io/islandawolfe-02/golden-fleece-quest-services/collector
-  # Only the moving tag "release" (ADR 0001): it moves only after tests and the vulnerability gate.
-  allow-tags: release
-  # The commit records name@sha256, not a mutable tag.
-  update-strategy: digest
-  # Write the new digest into the overlay kustomization.yaml images: entries, through Git.
-  write-back-method: git
-  write-back-target: kustomization
-  # The NAME of the Secret that holds the deploy key; the key itself is made by hand on the Mac, never in Git.
-  write-back-secret: image-updater-deploy-key
-  # Argo tracks main only, so a proposal on this branch deploys nothing until the owner merges a reviewed PR.
-  git-branch: image-updates
-  git-base-branch: main
-  # The owner's review is the control (plan 3.2): a merge is never automatic.
-  auto-merge: "false"
+spec:
+  commonUpdateSettings:
+    updateStrategy: digest
+    allowTags: "regexp:^release$"
+    platforms: [linux/amd64, linux/arm64]
+  writeBackConfig:
+    # This is a credential reference; the deploy key is created by hand in argocd.
+    method: git:secret:argocd/image-updater-deploy-key
+    gitConfig:
+      repository: git@github.com:islandawolfe-02/Golden-Fleece-GitOps.git
+      branch: main:image-updates  # Argo still tracks main; the owner opens and merges the PR.
+      writeBackTarget: kustomization
+  applicationRefs:
+    - namePattern: p5-harbour
+      images:
+        - alias: harbour
+          imageName: ghcr.io/islandawolfe-02/golden-fleece-quest-web/harbour:release
+          manifestTargets:
+            kustomize: {name: ghcr.io/islandawolfe-02/golden-fleece-quest-web/harbour}
+    - namePattern: p5-game-api
+      images:
+        - alias: game-api
+          imageName: ghcr.io/islandawolfe-02/golden-fleece-quest-services/game-api:release
+          manifestTargets:
+            kustomize: {name: ghcr.io/islandawolfe-02/golden-fleece-quest-services/game-api}
+    - namePattern: p5-session-store
+      images:
+        - alias: session-store
+          imageName: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store:release
+          manifestTargets:
+            kustomize: {name: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store}
+    - namePattern: p5-hint
+      images:
+        - alias: hint
+          imageName: ghcr.io/islandawolfe-02/golden-fleece-quest-services/hint:release
+          manifestTargets:
+            kustomize: {name: ghcr.io/islandawolfe-02/golden-fleece-quest-services/hint}
+    - namePattern: p5-model
+      images:
+        - alias: model
+          imageName: ghcr.io/islandawolfe-02/golden-fleece-quest-services/model:release
+          manifestTargets:
+            kustomize: {name: ghcr.io/islandawolfe-02/golden-fleece-quest-services/model}
+    - namePattern: p5-collector
+      images:
+        - alias: collector
+          imageName: ghcr.io/islandawolfe-02/golden-fleece-quest-services/collector:release
+          manifestTargets:
+            kustomize: {name: ghcr.io/islandawolfe-02/golden-fleece-quest-services/collector}
