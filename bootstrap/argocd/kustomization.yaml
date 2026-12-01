@@ -3,18 +3,18 @@
 #   kubectl apply --server-side -n argocd -k bootstrap/argocd
 #
 # Pin: the ?ref= must be a full 40-character commit of argoproj/argo-cd, never a tag or branch (a tag can move).
-# TBD (blocked: network): the commit was not read, so ?ref=TBD below is a placeholder and must not be applied.
-# Render check (kustomize build bootstrap/argocd): pending (CI or Mac).
+# Argo CD v3.6.3: commit verified against the upstream release tag.
+# Render verified on the Mac; see evidence/mac/2026-12-01-argocd-render-20261201-205555.txt.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: argocd
 resources:
-  - https://github.com/argoproj/argo-cd//manifests/install.yaml?ref=TBD
+  - https://github.com/argoproj/argo-cd//manifests/cluster-install?ref=b4accc482028fd529b3e4508ef9f28977b552b50
 
 # Why delete these: dex (single sign-on), the notifications controller and the ApplicationSet controller are not
 # used (one user, no ApplicationSet) and together cost about 0.3 GiB on a cluster that has 4.5 GiB for everything.
 # Deleting only the Deployment is the trim that matters for memory; the leftover Service, ServiceAccount and Role
-# objects cost nothing. Names are the upstream names: confirm each one exists in the pinned render (pending).
+# objects cost nothing. Target Deployment names and deletions verified against upstream v3.6.3.
 patches:
   - patch: |-
       $patch: delete
