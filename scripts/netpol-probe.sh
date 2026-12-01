@@ -21,6 +21,11 @@ case "${1:-}" in
   *) echo "usage: netpol-probe.sh [--dry-run]"; exit 2 ;;
 esac
 
+if [ "$dry_run" -eq 0 ]; then
+  [ -n "${PROBE_IMAGE:-}" ] || { echo "FAIL: set PROBE_IMAGE to a digest-pinned image that has nc"; exit 2; }
+  command -v kubectl >/dev/null 2>&1 || { echo "pending (Mac): kubectl is not available here"; exit 3; }
+fi
+
 plan="$(python3 scripts/netpol_probe_plan.py)" || { echo "FAIL: cannot plan the probes"; exit 2; }
 
 # One probe command. The container prints a marker, so a pod that never ran is not mistaken for a blocked flow.
@@ -38,9 +43,6 @@ if [ "$dry_run" -eq 1 ]; then
   done <<< "$plan"
   exit 0
 fi
-
-[ -n "${PROBE_IMAGE:-}" ] || { echo "FAIL: set PROBE_IMAGE to a digest-pinned image that has nc"; exit 2; }
-command -v kubectl >/dev/null 2>&1 || { echo "pending (Mac): kubectl is not available here"; exit 3; }
 
 verdict_of() { # verdict_of <output> -> allow, deny or error (an error marker wins over any other text)
   case "$1" in

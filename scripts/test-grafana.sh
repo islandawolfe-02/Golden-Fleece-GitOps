@@ -19,7 +19,7 @@ expect_exit() {
 # broken_copy <name> <file> <sed expression>: copies the folder and edits one file in the copy.
 # A copy that could not be made or that the edit did not change would make the "is caught" checks vacuous.
 broken_copy() {
-  mkdir -p "$WORK/$1" && cp -r "$SRC/." "$WORK/$1/" && sed -i "$3" "$WORK/$1/$2" && ! cmp -s "$SRC/$2" "$WORK/$1/$2" \
+  mkdir -p "$WORK/$1" && cp -r "$SRC/." "$WORK/$1/" && sed -i.bak "$3" "$WORK/$1/$2" && ! cmp -s "$SRC/$2" "$WORK/$1/$2" \
     || { echo "FAIL: could not make the broken copy $1"; failures=$((failures + 1)); }
 }
 
@@ -28,7 +28,7 @@ broken_copy wrong-uid datasource-loki.conf 's/uid: academy-loki/uid: other-loki/
 expect_exit "a datasource uid other than academy-loki is caught" 1 python3 scripts/check_grafana.py "$WORK/wrong-uid"
 broken_copy local-url datasource-loki.conf 's#url: http://loki\.[^ ]*#url: http://localhost:3100#'
 expect_exit "a datasource that is not the cluster Loki URL is caught" 1 python3 scripts/check_grafana.py "$WORK/local-url"
-broken_copy no-filter "$DASH" '0,/ |= \\"\$request_id\\"/ s/ |= \\"\$request_id\\"//'
+broken_copy no-filter "$DASH" 's/ |= \\"\$request_id\\"//'
 expect_exit "a panel query without the request_id filter is caught" 1 python3 scripts/check_grafana.py "$WORK/no-filter"
 broken_copy bad-json "$DASH" '$ s/}$//'
 expect_exit "a dashboard that is not valid JSON is caught" 1 python3 scripts/check_grafana.py "$WORK/bad-json"

@@ -16,7 +16,7 @@ expect_exit() {
 # broken_copy <name> <file> <sed expression>: copies bootstrap/ and edits one file in the copy.
 # A copy that failed or that the edit did not change would make the "is caught" checks vacuous, so it is a failure.
 broken_copy() {
-  mkdir -p "$WORK/$1" && cp -r bootstrap/. "$WORK/$1/" && sed -i "$3" "$WORK/$1/$2" && ! cmp -s "bootstrap/$2" "$WORK/$1/$2"     || { echo "FAIL: could not make the broken copy $1"; failures=$((failures + 1)); }
+  mkdir -p "$WORK/$1" && cp -r bootstrap/. "$WORK/$1/" && sed -i.bak "$3" "$WORK/$1/$2" && ! cmp -s "bootstrap/$2" "$WORK/$1/$2"     || { echo "FAIL: could not make the broken copy $1"; failures=$((failures + 1)); }
 }
 
 expect_exit "the real bootstrap folder passes" 0 bash scripts/check-bootstrap.sh bootstrap
@@ -36,7 +36,7 @@ expect_exit "an unpinned Argo CD base is caught" 1 bash scripts/check-bootstrap.
 broken_copy untrimmed argocd/kustomization.yaml 's/argocd-dex-server/argocd-dex-other/g'
 expect_exit "a missing dex deletion is caught" 1 bash scripts/check-bootstrap.sh "$WORK/untrimmed"
 # Only dex is really deleted; the other two names still appear in patches, but not as a Deployment delete (step 5a).
-broken_copy dex-only argocd/kustomization.yaml '0,/\$patch: delete/! s/\$patch: delete/$patch: merge/'
+broken_copy dex-only argocd/kustomization.yaml '/name: argocd-dex-server/,$ s/\$patch: delete/$patch: merge/'
 expect_exit "deleting only dex while naming the other two is caught" 1 bash scripts/check-bootstrap.sh "$WORK/dex-only"
 broken_copy wrong-kind argocd/kustomization.yaml '/argocd-dex-server/,$ s/kind: Deployment/kind: Service/'
 expect_exit "a victim patch that is not kind Deployment is caught" 1 bash scripts/check-bootstrap.sh "$WORK/wrong-kind"
