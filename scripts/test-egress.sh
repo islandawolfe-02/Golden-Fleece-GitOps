@@ -19,12 +19,15 @@ expect_exit() {
 # broken_copy <name> <file> <sed expression>: copies the folder and edits one file in the copy.
 # A copy that could not be made or that the edit did not change would make the "is caught" checks vacuous.
 broken_copy() {
-  mkdir -p "$WORK/$1" && cp -r "$SRC/." "$WORK/$1/" && sed -i "$3" "$WORK/$1/$2" && ! cmp -s "$SRC/$2" "$WORK/$1/$2" \
+  mkdir -p "$WORK/$1" && cp -r "$SRC/." "$WORK/$1/" && sed -i.bak "$3" "$WORK/$1/$2" && ! cmp -s "$SRC/$2" "$WORK/$1/$2" \
     || { echo "FAIL: could not make the broken copy $1"; failures=$((failures + 1)); }
 }
 
 expect_exit "the real egress-gateway folder passes" 0 python3 scripts/check_egress_config.py "$SRC"
-broken_copy second-route nginx.conf 's#^\( *\)location / {#\1location = /api/other {\n\1  proxy_pass http://model.gf-external.svc.cluster.local:5056;\n\1}\n\1location / {#'
+broken_copy second-route nginx.conf 's#^\( *\)location / {#\1location = /api/other {\
+\1  proxy_pass http://model.gf-external.svc.cluster.local:5056;\
+\1}\
+\1location / {#'
 expect_exit "a second proxied route is caught" 1 python3 scripts/check_egress_config.py "$WORK/second-route"
 broken_copy read-timeout-400 nginx.conf 's/proxy_read_timeout 300ms/proxy_read_timeout 400ms/'
 expect_exit "a read timeout of 400 ms (not below) is caught" 1 python3 scripts/check_egress_config.py "$WORK/read-timeout-400"
