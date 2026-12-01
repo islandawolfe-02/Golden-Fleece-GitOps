@@ -16,15 +16,14 @@ concurrency:
   group: validate-${{ github.ref }}
   cancel-in-progress: true
 
-# Every Action is pinned to a full commit SHA. TBD (blocked: network): the real SHAs could not be read on the work
-# laptop, so each pin below is the all-zero placeholder. scripts/check-action-shas-real.sh fails until the owner
-# replaces them (read each SHA from the Action release page, keep the release name in the comment).
+# Actions are pinned to verified release commits; release names stay beside each SHA.
+# scripts/check-action-shas-real.sh rejects any remaining all-zero placeholder.
 jobs:
   commit-check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0       # the guard reads every commit message, so it needs the full history
           persist-credentials: false
@@ -35,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: No Secret manifest, key block or token
@@ -44,7 +43,7 @@ jobs:
         run: bash scripts/check-lf.sh
       - name: Every Action pinned to a full SHA
         run: bash scripts/check-actions-pinned.sh
-      # Red until the owner fills the real Action SHAs on the Mac (docs/bootstrap.md); PENDING locally, never a pass.
+      # Reject placeholder Action SHAs before accepting a pull request.
       - name: No placeholder Action SHA left
         run: bash scripts/check-action-shas-real.sh
 
@@ -52,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # Verifies each archive SHA-256 from tools.lock BEFORE unpacking. Exit 3 (a checksum still TBD) fails the job:
@@ -66,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # PyYAML comes with the runner image; this prints its version into the run log as the record (pin TBD).
@@ -92,7 +91,7 @@ jobs:
       # Only a proposal from the image-updates branch must equal what the release tag points to now (a stale one fails).
       EQUALS_RELEASE: ${{ (github.head_ref == 'image-updates' || github.ref_name == 'image-updates') && '1' || '0' }}
     steps:
-      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # Each real digest must exist for linux/amd64 AND linux/arm64 (the Mac is arm64). Placeholders are skipped here;
@@ -106,7 +105,7 @@ jobs:
     outputs:
       list: ${{ steps.list.outputs.list }}
     steps:
-      - uses: actions/checkout@0000000000000000000000000000000000000000 # TBD (blocked: network): actions/checkout release and SHA
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: List the distinct pinned images as JSON
@@ -128,7 +127,7 @@ jobs:
         image: ${{ fromJSON(needs.images.outputs.list) }}
     steps:
       - name: Trivy scan of ${{ matrix.image }}
-        uses: aquasecurity/trivy-action@0000000000000000000000000000000000000000 # TBD (blocked: network): trivy-action release and SHA
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ matrix.image }}
           severity: HIGH,CRITICAL
