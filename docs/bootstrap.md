@@ -16,7 +16,7 @@ These are `TBD (blocked: network)` in the repo. Do them on a branch on the Mac, 
 | Image Updater pin and kinds | `base/image-updater`, `bootstrap/projects.yaml` | pin the upstream remote base by commit, list its kinds, fix the `p5-platform` whitelist, check the config keys (V8) |
 | The golden files | `tests/golden/<component>.yaml` | `bash scripts/install-tools.sh`, then `bash scripts/build-all.sh --bless` (renders every overlay and writes its golden file; only this flag writes them). Read `git diff tests/golden` line by line, then commit the goldens on this branch. **Do this BEFORE branch protection is switched on and the first pull request is opened**: until the goldens exist, `build-all.sh` fails (it never compares against nothing), so the first PR could not pass `validate` |
 | The Image Updater controller | `base/image-updater` | write the controller Deployment, or list the upstream manifests as a remote base pinned to a 40-character commit; until then `bash scripts/check-image-updater.sh` prints NOT READY (an Application that deploys only a ConfigMap would look Healthy with nothing installed) |
-| The probe image | none (an environment variable) | a digest-pinned image with `nc`, for `scripts/netpol-probe.sh` |
+| The probe image | `promotion/probe-image.txt` | the verified multi-platform netshoot pin; also included in the CI image scan list |
 
 ## Steps
 
@@ -33,7 +33,7 @@ These are `TBD (blocked: network)` in the repo. Do them on a branch on the Mac, 
 | 8 | Gate | `scripts/check-no-placeholders.sh` and `scripts/check-action-shas-real.sh` must both exit 0, and so must `scripts/check-image-updater.sh`; `bash scripts/run-tests.sh all` must end with `ALL GATES PASS` (exit 0; exit 3 means NOT DEPLOYABLE YET) | the root app must not be applied before this |
 | 9 | Start GitOps | `kubectl apply -f bootstrap/root-app.yaml`; watch `kubectl -n argocd get applications -w` | waves in plan 1.2 |
 | 10 | First checks | all pods Ready; `kubectl top pods -A` (fills plan section 6 with real numbers); port-forward harbour (README) and play East, East, South, South on `?boardId=reference` | V2 |
-| 11 | Prove the controls | `scripts/netpol-probe.sh` (V5); the deploy-key refusal on `main` (V6); shipper kill and Loki-down tests (V7) | keep failure output |
+| 11 | Prove the controls | `PROBE_IMAGE="$(cat promotion/probe-image.txt)" bash scripts/netpol-probe.sh` (V5); the deploy-key refusal on `main` (V6); shipper kill and Loki-down tests (V7) | keep failure output |
 | 12 | Rehearse | one release round trip, one rollback (`docs/rollback.md`), one key rotation, the private switch (`docs/private-switch.md`) | V8 to V10 |
 
 Order matters at steps 6 to 9: `harbour` waits in `ContainerCreating` until the Secret `harbour-tls` exists, and no

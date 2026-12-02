@@ -8,6 +8,11 @@ Each row is filled from a real run: command, exit, date and where it ran. Nothin
 | Trivy on every pinned image digest | `aquasecurity/trivy-action` over `scripts/list-images.sh --json` (validate.yml, scan job) | TBD | TBD | pending scan (needs network: CI) | pending scan |
 | Weekly Trivy on the digests on `main` | scan.yml | TBD | TBD | pending scan (needs network: CI) | pending scan |
 | Image Updater v1.5.1: `quay.io/argoprojlabs/argocd-image-updater@sha256:7f85ddf6089fe61be3b7e05f3d9d3aa9376076a884e83477d6249784e00305f9` | Trivy via validate.yml | TBD | TBD | pending scan (needs network: CI) | pending scan |
+| nginx-unprivileged 1.30.8-alpine: `docker.io/nginx/nginx-unprivileged@sha256:00dd7b9d89a7683b2681184cbaa9535aa98d93d3a138ddd9ad323a16f000e35c` | Trivy via validate.yml / scan.yml | TBD | TBD | pending scan (needs network: CI) | pending scan |
+| fluent-bit 5.2.1: `cr.fluentbit.io/fluent/fluent-bit@sha256:8db4e4fc1009fd6dabac7e6a3366ad006ca0c3a140ea938db79044d52964943d` | Trivy via validate.yml / scan.yml | TBD | TBD | pending scan (needs network: CI) | pending scan |
+| loki 3.7.11: `docker.io/grafana/loki@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e` | Trivy via validate.yml / scan.yml | TBD | TBD | pending scan (needs network: CI) | pending scan |
+| grafana 13.3.2: `docker.io/grafana/grafana@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101` | Trivy via validate.yml / scan.yml | TBD | TBD | pending scan (needs network: CI) | pending scan |
+| netshoot v0.17: `docker.io/nicolaka/netshoot@sha256:7c6d613e96cbd29bc74f2d1d35035eeb2ec5e7b1cfbbc3277bd697bc3db7b40a` | Trivy via validate.yml / scan.yml | TBD | TBD | pending scan (needs network: CI) | pending scan |
 | `kustomize` and `kubeconform` binaries | none: pinned by version and SHA-256 in `tools.lock` only | n/a | n/a | n/a | pending scan: no CVE scan of the tool binaries (honest limit, plan section 10) |
 | PyYAML (the only Python dependency) | `pip-audit` | TBD | TBD | pending scan (needs network) | pending scan |
 | Known-vulnerable fixture proving the Trivy job can fail | TBD: the fixture entry is chosen when online | TBD | TBD | pending (needs network) | TBD (blocked: network) |

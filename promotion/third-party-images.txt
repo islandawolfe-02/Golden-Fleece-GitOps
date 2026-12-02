@@ -1,7 +1,8 @@
 # Third-party images (plan 3.2): pinned by digest in the overlays, never managed by Image Updater (they have no
 # `release` stream). They are bumped by a hand-made pull request with a Trivy scan (GQ10).
-docker.io/nginxinc/nginx-unprivileged
+docker.io/nginx/nginx-unprivileged
 cr.fluentbit.io/fluent/fluent-bit
 docker.io/grafana/loki
 docker.io/grafana/grafana
 quay.io/argoprojlabs/argocd-image-updater
+docker.io/nicolaka/netshoot

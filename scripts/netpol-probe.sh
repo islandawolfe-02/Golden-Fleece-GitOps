@@ -5,8 +5,8 @@
 #
 # Usage: netpol-probe.sh [--dry-run]
 #   --dry-run  prints the kubectl commands and runs none (this is all the work laptop ever does).
-# Environment: PROBE_IMAGE  a digest-pinned image that has `nc` (TBD: chosen on the Mac and added to the third-party
-#              list by hand, ADR 0017). It is required for a real run. PROBE_TIMEOUT seconds per connection (default 3).
+# Environment: PROBE_IMAGE  set from promotion/probe-image.txt, the digest-pinned image with nc (ADR 0017).
+#              Required for a real run. PROBE_TIMEOUT seconds per connection (default 3).
 # Exit: 0 every probe as expected, 1 a probe differed or did not run, 2 usage or missing PROBE_IMAGE,
 #       3 pending (kubectl is not here).
 # Honest limits: a throwaway pod carries the caller's label, so a Service selecting that label may send it a
