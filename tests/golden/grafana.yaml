@@ -1,0 +1,298 @@
+apiVersion: v1
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: academy-w5
+        folder: Academy
+        type: file
+        options:
+          path: /var/lib/grafana/dashboards
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-provider-h8t4hgt766
+  namespace: gf-observability
+---
+apiVersion: v1
+data:
+  hint-request-evidence.json: |-
+    {
+      "uid": "academy-w5-hints",
+      "title": "Hint request evidence",
+      "schemaVersion": 39,
+      "time": {
+        "from": "now-15m",
+        "to": "now"
+      },
+      "templating": {
+        "list": [
+          {
+            "name": "request_id",
+            "label": "Request ID",
+            "type": "textbox",
+            "query": "",
+            "current": {
+              "text": "",
+              "value": ""
+            }
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "logs",
+          "title": "Action records for the Request ID",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 16
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "academy-loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "academy-loki"
+              },
+              "expr": "{job=\"academy-w5-actions\"} |= \"$request_id\""
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true
+          }
+        }
+      ]
+    }
+  request-trace.json: |
+    {
+      "uid": "p5-request-trace",
+      "title": "Request trace",
+      "schemaVersion": 39,
+      "time": {
+        "from": "now-1h",
+        "to": "now"
+      },
+      "templating": {
+        "list": [
+          {
+            "name": "request_id",
+            "label": "Request ID",
+            "type": "textbox",
+            "query": "",
+            "current": {
+              "text": "",
+              "value": ""
+            }
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "logs",
+          "title": "Edge (harbour): lines for the Request ID",
+          "gridPos": {"x": 0, "y": 0, "w": 24, "h": 8},
+          "datasource": {"type": "loki", "uid": "academy-loki"},
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {"type": "loki", "uid": "academy-loki"},
+              "expr": "{source=\"nginx\"} |= \"$request_id\""
+            }
+          ],
+          "options": {"showTime": true, "wrapLogMessage": true}
+        },
+        {
+          "id": 2,
+          "type": "logs",
+          "title": "Egress gateway: lines for the Request ID",
+          "gridPos": {"x": 0, "y": 8, "w": 24, "h": 8},
+          "datasource": {"type": "loki", "uid": "academy-loki"},
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {"type": "loki", "uid": "academy-loki"},
+              "expr": "{source=\"egress\"} |= \"$request_id\""
+            }
+          ],
+          "options": {"showTime": true, "wrapLogMessage": true}
+        },
+        {
+          "id": 3,
+          "type": "logs",
+          "title": "game-api action spans: records for the Request ID",
+          "gridPos": {"x": 0, "y": 16, "w": 24, "h": 8},
+          "datasource": {"type": "loki", "uid": "academy-loki"},
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {"type": "loki", "uid": "academy-loki"},
+              "expr": "{job=\"academy-w5-actions\"} |= \"$request_id\""
+            }
+          ],
+          "options": {"showTime": true, "wrapLogMessage": true}
+        }
+      ]
+    }
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-tt646c584b
+  namespace: gf-observability
+---
+apiVersion: v1
+data:
+  loki.yaml: |
+    # Provisioned datasource (YAML content; the .conf name keeps the policy checker, which reads *.yaml as Kubernetes
+    # manifests, from scanning it). This is the supplied file (grafana/provisioning/datasources/loki.yaml) with ONE owned
+    # change: the url. The supplied one is http://localhost:3100, valid only when Loki shares the pod; here Loki is its own
+    # pod, reached by the Service name. Name and uid are kept so the supplied dashboard still finds its datasource.
+    apiVersion: 1
+    datasources:
+      - name: Academy Loki
+        uid: academy-loki
+        type: loki
+        access: proxy
+        url: http://loki.gf-observability.svc.cluster.local:3100
+        isDefault: true
+kind: ConfigMap
+metadata:
+  name: grafana-datasources-44tkkbf5gc
+  namespace: gf-observability
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/part-of: golden-fleece
+  name: grafana
+  namespace: gf-observability
+spec:
+  ports:
+  - name: http
+    port: 3000
+    targetPort: 3000
+  selector:
+    app.kubernetes.io/name: grafana
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/part-of: golden-fleece
+  name: grafana
+  namespace: gf-observability
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: grafana
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: grafana
+        app.kubernetes.io/part-of: golden-fleece
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: GF_AUTH_ANONYMOUS_ENABLED
+          value: "true"
+        - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+          value: Viewer
+        - name: GF_AUTH_DISABLE_LOGIN_FORM
+          value: "true"
+        - name: GF_USERS_ALLOW_SIGN_UP
+          value: "false"
+        - name: GF_SERVER_HTTP_PORT
+          value: "3000"
+        - name: GF_ANALYTICS_REPORTING_ENABLED
+          value: "false"
+        - name: GF_ANALYTICS_CHECK_FOR_UPDATES
+          value: "false"
+        - name: GF_LOG_MODE
+          value: console
+        image: docker.io/grafana/grafana@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        livenessProbe:
+          failureThreshold: 5
+          httpGet:
+            path: /api/health
+            port: 3000
+          periodSeconds: 20
+          timeoutSeconds: 3
+        name: grafana
+        ports:
+        - containerPort: 3000
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 3000
+          periodSeconds: 10
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: 500m
+            memory: 256Mi
+          requests:
+            cpu: 50m
+            memory: 96Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        startupProbe:
+          failureThreshold: 30
+          httpGet:
+            path: /api/health
+            port: 3000
+          periodSeconds: 5
+          timeoutSeconds: 3
+        volumeMounts:
+        - mountPath: /var/lib/grafana
+          name: data
+        - mountPath: /tmp
+          name: tmp
+        - mountPath: /etc/grafana/provisioning/datasources
+          name: datasources
+          readOnly: true
+        - mountPath: /etc/grafana/provisioning/dashboards
+          name: dashboard-provider
+          readOnly: true
+        - mountPath: /var/lib/grafana/dashboards
+          name: dashboards
+          readOnly: true
+      securityContext:
+        fsGroup: 472
+        runAsGroup: 472
+        runAsNonRoot: true
+        runAsUser: 472
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - emptyDir:
+          sizeLimit: 64Mi
+        name: data
+      - emptyDir:
+          sizeLimit: 16Mi
+        name: tmp
+      - configMap:
+          name: grafana-datasources-44tkkbf5gc
+        name: datasources
+      - configMap:
+          name: grafana-dashboard-provider-h8t4hgt766
+        name: dashboard-provider
+      - configMap:
+          name: grafana-dashboards-tt646c584b
+        name: dashboards

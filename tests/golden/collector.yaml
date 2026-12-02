@@ -1,0 +1,99 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/name: collector
+    app.kubernetes.io/part-of: golden-fleece
+  name: collector
+  namespace: gf-observability
+spec:
+  ports:
+  - name: http
+    port: 4319
+    targetPort: 4319
+  selector:
+    app.kubernetes.io/name: collector
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/name: collector
+    app.kubernetes.io/part-of: golden-fleece
+  name: collector
+  namespace: gf-observability
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: collector
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: collector
+        app.kubernetes.io/part-of: golden-fleece
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - --port
+        - "4319"
+        - --out
+        - /tmp/action-spans.jsonl
+        - --loki
+        - http://loki.gf-observability.svc.cluster.local:3100
+        command:
+        - python
+        - collector.py
+        env:
+        - name: LISTEN_HOST
+          value: 0.0.0.0
+        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/collector@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /healthz
+            port: 4319
+          periodSeconds: 20
+        name: collector
+        ports:
+        - containerPort: 4319
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 4319
+          periodSeconds: 10
+        resources:
+          limits:
+            cpu: 100m
+            memory: 64Mi
+          requests:
+            cpu: 10m
+            memory: 24Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        startupProbe:
+          failureThreshold: 15
+          httpGet:
+            path: /healthz
+            port: 4319
+          periodSeconds: 2
+        volumeMounts:
+        - mountPath: /tmp
+          name: tmp
+      securityContext:
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - emptyDir:
+          sizeLimit: 32Mi
+        name: tmp

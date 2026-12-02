@@ -1,0 +1,544 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: backend-allow-dns
+  namespace: gf-backend
+spec:
+  egress:
+  - ports:
+    - port: 53
+      protocol: UDP
+    - port: 53
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+  podSelector: {}
+  policyTypes:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: backend-default-deny
+  namespace: gf-backend
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: game-api-egress
+  namespace: gf-backend
+spec:
+  egress:
+  - ports:
+    - port: 8080
+      protocol: TCP
+    to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: session-store
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: hint
+  - ports:
+    - port: 4319
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gf-observability
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: collector
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: game-api
+  policyTypes:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: game-api-ingress
+  namespace: gf-backend
+spec:
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gf-frontend
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: harbour
+    ports:
+    - port: 8080
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: game-api
+  policyTypes:
+  - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: hint-egress
+  namespace: gf-backend
+spec:
+  egress:
+  - ports:
+    - port: 8080
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gf-egress
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: egress-gateway
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hint
+  policyTypes:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: hint-ingress
+  namespace: gf-backend
+spec:
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: game-api
+    ports:
+    - port: 8080
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hint
+  policyTypes:
+  - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: session-store-ingress
+  namespace: gf-backend
+spec:
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: game-api
+    ports:
+    - port: 8080
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: session-store
+  policyTypes:
+  - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: egress-allow-dns
+  namespace: gf-egress
+spec:
+  egress:
+  - ports:
+    - port: 53
+      protocol: UDP
+    - port: 53
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+  podSelector: {}
+  policyTypes:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: egress-default-deny
+  namespace: gf-egress
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: egress-gateway-egress
+  namespace: gf-egress
+spec:
+  egress:
+  - ports:
+    - port: 5056
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gf-external
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: model
+  - ports:
+    - port: 3100
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gf-observability
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: loki
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: egress-gateway
+  policyTypes:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: egress-gateway-ingress
+  namespace: gf-egress
+spec:
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gf-backend
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: hint
+    ports:
+    - port: 8080
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: egress-gateway
+  policyTypes:
+  - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: external-allow-dns
+  namespace: gf-external
+spec:
+  egress:
+  - ports:
+    - port: 53
+      protocol: UDP
+    - port: 53
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+  podSelector: {}
+  policyTypes:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: external-default-deny
+  namespace: gf-external
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: model-ingress
+  namespace: gf-external
+spec:
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gf-egress
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: egress-gateway
+    ports:
+    - port: 5056
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: model
+  policyTypes:
+  - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: frontend-allow-dns
+  namespace: gf-frontend
+spec:
+  egress:
+  - ports:
+    - port: 53
+      protocol: UDP
+    - port: 53
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+  podSelector: {}
+  policyTypes:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: frontend-default-deny
+  namespace: gf-frontend
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: harbour-egress
+  namespace: gf-frontend
+spec:
+  egress:
+  - ports:
+    - port: 8080
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gf-backend
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: game-api
+  - ports:
+    - port: 3100
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gf-observability
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: loki
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: harbour
+  policyTypes:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: collector-egress
+  namespace: gf-observability
+spec:
+  egress:
+  - ports:
+    - port: 3100
+      protocol: TCP
+    to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: loki
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: collector
+  policyTypes:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: collector-ingress
+  namespace: gf-observability
+spec:
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gf-backend
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: game-api
+    ports:
+    - port: 4319
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: collector
+  policyTypes:
+  - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: grafana-egress
+  namespace: gf-observability
+spec:
+  egress:
+  - ports:
+    - port: 3100
+      protocol: TCP
+    to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: loki
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: grafana
+  policyTypes:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: loki-ingress
+  namespace: gf-observability
+spec:
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: collector
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: grafana
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gf-frontend
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: harbour
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gf-egress
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: egress-gateway
+    ports:
+    - port: 3100
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: loki
+  policyTypes:
+  - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: observability-allow-dns
+  namespace: gf-observability
+spec:
+  egress:
+  - ports:
+    - port: 53
+      protocol: UDP
+    - port: 53
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+  podSelector: {}
+  policyTypes:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/part-of: golden-fleece
+  name: observability-default-deny
+  namespace: gf-observability
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress

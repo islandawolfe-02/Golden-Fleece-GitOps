@@ -1,0 +1,28 @@
+executed on Mac (2026-12-03)
+repo commit: c058295
+command: bash scripts/build-all.sh --bless
+exit: 0
+--- output ---
+Summary: 2 resources found parsing stdin - Valid: 2, Invalid: 0, Errors: 0, Skipped: 0
+blessed tests/golden/collector.yaml
+Summary: 4 resources found parsing stdin - Valid: 4, Invalid: 0, Errors: 0, Skipped: 0
+blessed tests/golden/egress-gateway.yaml
+Summary: 2 resources found parsing stdin - Valid: 2, Invalid: 0, Errors: 0, Skipped: 0
+blessed tests/golden/game-api.yaml
+Summary: 5 resources found parsing stdin - Valid: 5, Invalid: 0, Errors: 0, Skipped: 0
+blessed tests/golden/grafana.yaml
+Summary: 3 resources found parsing stdin - Valid: 3, Invalid: 0, Errors: 0, Skipped: 0
+blessed tests/golden/harbour.yaml
+Summary: 2 resources found parsing stdin - Valid: 2, Invalid: 0, Errors: 0, Skipped: 0
+blessed tests/golden/hint.yaml
+Summary: 15 resources found parsing stdin - Valid: 15, Invalid: 0, Errors: 0, Skipped: 0
+blessed tests/golden/image-updater.yaml
+Summary: 4 resources found parsing stdin - Valid: 4, Invalid: 0, Errors: 0, Skipped: 0
+blessed tests/golden/loki.yaml
+Summary: 3 resources found parsing stdin - Valid: 3, Invalid: 0, Errors: 0, Skipped: 0
+blessed tests/golden/model.yaml
+Summary: 23 resources found parsing stdin - Valid: 23, Invalid: 0, Errors: 0, Skipped: 0
+blessed tests/golden/network-policies.yaml
+Summary: 3 resources found parsing stdin - Valid: 3, Invalid: 0, Errors: 0, Skipped: 0
+blessed tests/golden/session-store.yaml
+PASS build-all

@@ -1,0 +1,201 @@
+apiVersion: v1
+data:
+  fluent-bit.conf: |
+    # Fluent Bit sidecar for harbour (plan 7.2, ADR 0009). Classic format. Written from memory of the Fluent Bit docs and
+    # NOT yet run: TBD (blocked: network) verify every key against the pinned version.
+    [SERVICE]
+        Flush        5
+        Log_Level    warn
+        Grace        5
+        # The built-in HTTP server answers the pod probes on port 2020. Health_Check is left off on purpose: it reports
+        # output errors, so a Loki outage would fail the probe. The probes use /api/v1/uptime (the process is running).
+        HTTP_Server  On
+        HTTP_Port    2020
+
+    [INPUT]
+        Name             tail
+        # TBD (blocked: web repo, step 18): the log file name is not fixed by the web plan; access.log is the assumption.
+        Path             /var/log/harbour/access.log
+        Tag              nginx
+        # Remembers how far it read. Lives on its own small volume because the log mount is read-only.
+        DB               /var/lib/fluent-bit/position.db
+        # The memory cap: when Loki is down the buffer stops growing here, then reading pauses.
+        Mem_Buf_Limit    2MB
+        Skip_Long_Lines  On
+
+    [OUTPUT]
+        Name         loki
+        Match        nginx
+        Host         loki.gf-observability.svc.cluster.local
+        Port         3100
+        # Labels are session and source only. The request id stays inside the line (plan 7.2).
+        Labels       session=${LAB_SESSION}, source=nginx
+        # Bounded: after 3 failed tries the batch is dropped and the edge is unaffected.
+        Retry_Limit  3
+kind: ConfigMap
+metadata:
+  name: harbour-fluent-bit-4dd244mc96
+  namespace: gf-frontend
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/name: harbour
+    app.kubernetes.io/part-of: golden-fleece
+  name: harbour
+  namespace: gf-frontend
+spec:
+  ports:
+  - name: https
+    port: 443
+    targetPort: 8443
+  selector:
+    app.kubernetes.io/name: harbour
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/name: harbour
+    app.kubernetes.io/part-of: golden-fleece
+  name: harbour
+  namespace: gf-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbour
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: harbour
+        app.kubernetes.io/part-of: golden-fleece
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: GAME_API_URL
+          value: http://game-api.gf-backend.svc.cluster.local:8080
+        image: ghcr.io/islandawolfe-02/golden-fleece-quest-web/harbour@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /healthz
+            port: 8443
+            scheme: HTTPS
+          periodSeconds: 20
+        name: harbour
+        ports:
+        - containerPort: 8443
+          name: https
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8443
+            scheme: HTTPS
+          periodSeconds: 10
+        resources:
+          limits:
+            cpu: 150m
+            memory: 64Mi
+          requests:
+            cpu: 10m
+            memory: 16Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        startupProbe:
+          failureThreshold: 15
+          httpGet:
+            path: /healthz
+            port: 8443
+            scheme: HTTPS
+          periodSeconds: 2
+        volumeMounts:
+        - mountPath: /etc/harbour/tls
+          name: tls
+          readOnly: true
+        - mountPath: /var/log/harbour
+          name: logs
+        - mountPath: /tmp
+          name: tmp
+      - args:
+        - --config=/fluent-bit/etc/fluent-bit.conf
+        env:
+        - name: LAB_SESSION
+          value: p5-team-a
+        image: cr.fluentbit.io/fluent/fluent-bit@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /api/v1/uptime
+            port: 2020
+          periodSeconds: 20
+        name: log-shipper
+        ports:
+        - containerPort: 2020
+          name: health
+        readinessProbe:
+          httpGet:
+            path: /api/v1/uptime
+            port: 2020
+          periodSeconds: 10
+        resources:
+          limits:
+            cpu: 150m
+            memory: 48Mi
+          requests:
+            cpu: 10m
+            memory: 16Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsUser: 10001
+        startupProbe:
+          failureThreshold: 15
+          httpGet:
+            path: /api/v1/uptime
+            port: 2020
+          periodSeconds: 2
+        volumeMounts:
+        - mountPath: /fluent-bit/etc/fluent-bit.conf
+          name: fluent-bit-config
+          readOnly: true
+          subPath: fluent-bit.conf
+        - mountPath: /var/log/harbour
+          name: logs
+          readOnly: true
+        - mountPath: /var/lib/fluent-bit
+          name: fb-state
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - name: tls
+        secret:
+          defaultMode: 288
+          secretName: harbour-tls
+      - configMap:
+          name: harbour-fluent-bit-4dd244mc96
+        name: fluent-bit-config
+      - emptyDir:
+          sizeLimit: 16Mi
+        name: logs
+      - emptyDir:
+          sizeLimit: 4Mi
+        name: fb-state
+      - emptyDir:
+          sizeLimit: 16Mi
+        name: tmp
