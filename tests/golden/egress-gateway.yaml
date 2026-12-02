@@ -159,7 +159,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-      - image: docker.io/nginxinc/nginx-unprivileged@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      - image: docker.io/nginx/nginx-unprivileged@sha256:00dd7b9d89a7683b2681184cbaa9535aa98d93d3a138ddd9ad323a16f000e35c
         livenessProbe:
           failureThreshold: 3
           httpGet:
@@ -208,7 +208,7 @@ spec:
         env:
         - name: LAB_SESSION
           value: p5-team-a
-        image: cr.fluentbit.io/fluent/fluent-bit@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        image: cr.fluentbit.io/fluent/fluent-bit@sha256:8db4e4fc1009fd6dabac7e6a3366ad006ca0c3a140ea938db79044d52964943d
         livenessProbe:
           failureThreshold: 3
           httpGet:

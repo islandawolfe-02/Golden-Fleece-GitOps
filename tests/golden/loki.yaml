@@ -105,7 +105,7 @@ spec:
       containers:
       - args:
         - -config.file=/etc/loki/loki.yaml
-        image: docker.io/grafana/loki@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        image: docker.io/grafana/loki@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
         livenessProbe:
           failureThreshold: 5
           httpGet:

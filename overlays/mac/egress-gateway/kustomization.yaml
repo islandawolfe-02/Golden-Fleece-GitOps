@@ -4,11 +4,10 @@ kind: Kustomization
 namespace: gf-egress  # the base sets none, so one base can serve more than one installation
 resources:
   - ../../../base/egress-gateway
-# Bootstrap placeholder digests (sha256 followed by 64 zeros, plan 3.5): scripts/pin-first-digests.sh replaces the
-# six release images on the Mac; third-party digests are pinned by hand. TBD (blocked: network), pending scan.
-# Kustomize renders name@sha256:... from an entry with a digest and no tag (TBD verify: V list, step 17).
+# Third-party index digests verified on the Mac, 2026-12-03; vulnerability scans remain pending.
+# scripts/pin-first-digests.sh later fills any app release placeholder (plan 3.5).
 images:
-  - name: docker.io/nginxinc/nginx-unprivileged
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  - name: docker.io/nginx/nginx-unprivileged
+    digest: sha256:00dd7b9d89a7683b2681184cbaa9535aa98d93d3a138ddd9ad323a16f000e35c
   - name: cr.fluentbit.io/fluent/fluent-bit
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    digest: sha256:8db4e4fc1009fd6dabac7e6a3366ad006ca0c3a140ea938db79044d52964943d

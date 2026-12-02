@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lists every distinct pinned image (name@sha256:...) in the overlays, one per line, or as a JSON array with --json
+# Lists distinct overlay pins and the recorded probe pin, one per line or as a JSON array with --json
 # (a GitHub matrix reads that). Placeholder digests are skipped: there is nothing real to scan yet.
 # The overlays are parsed as YAML (scripts/list_images.py), so newName or newTag between name and digest is fine.
 # Usage: list-images.sh [--json] [repo-root]   Exit 0 listed (possibly none real), 1 bad entry or none found, 2 no overlays.

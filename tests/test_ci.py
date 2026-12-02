@@ -188,6 +188,29 @@ class TestListImages(unittest.TestCase):
         shutil.rmtree(self.work / "overlays")
         self.assertEqual(2, self.list_images().returncode)
 
+    def write_probe(self, text):
+        promotion = self.work / "promotion"
+        promotion.mkdir(exist_ok=True)
+        (promotion / "probe-image.txt").write_text(text, encoding="utf-8")
+        (promotion / "third-party-images.txt").write_text("docker.io/example/probe\n", encoding="utf-8")
+
+    def test_the_recorded_probe_is_in_both_scan_output_formats(self):
+        probe = "docker.io/example/probe@" + REAL_DIGEST
+        self.write_probe(probe + "\n")
+        self.assertIn(probe, self.list_images().stdout.split())
+        self.assertIn(probe, json.loads(self.list_images("--json").stdout))
+
+    def test_the_probe_cannot_be_unpinned_a_placeholder_or_outside_the_allow_list(self):
+        for pin in ("docker.io/example/probe:latest", "docker.io/example/probe@" + PLACEHOLDER_DIGEST,
+                    "docker.io/other/probe@" + REAL_DIGEST, "", "docker.io/example/probe@sha256:bad"):
+            with self.subTest(pin=pin):
+                self.write_probe(pin + "\n")
+                self.assertEqual(1, self.list_images().returncode)
+
+    def test_multiple_probe_pins_cannot_silently_drop_an_image_from_scanning(self):
+        self.write_probe(("docker.io/example/probe@" + REAL_DIGEST + "\n") * 2)
+        self.assertEqual(1, self.list_images().returncode)
+
 
 class TestScanJobsNeverSkipSilently(unittest.TestCase):
     def test_an_empty_image_list_fails_the_images_job_and_no_scan_job_is_skipped(self):
