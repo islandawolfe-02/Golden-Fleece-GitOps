@@ -1,0 +1,171 @@
+apiVersion: v1
+data:
+  loki.yaml: |
+    # Loki single-binary config (YAML content; the .conf name keeps the policy checker, which reads *.yaml as Kubernetes
+    # manifests, from scanning it). Key names are written from memory of the Loki 3.x docs: TBD (blocked: network),
+    # verify every key against the pinned image's docs before the first Mac run (a wrong key makes Loki exit at start).
+    auth_enabled: false  # one tenant, ClusterIP only, no login to keep (plan 7.3)
+
+    server:
+      http_listen_port: 3100  # the port every policy and flow expects (F7 to F10)
+
+    common:
+      path_prefix: /loki  # the PVC is mounted here; everything Loki writes lives under it
+      replication_factor: 1
+      ring:
+        instance_addr: 127.0.0.1  # in-pod only; a single replica needs no peers
+        kvstore:
+          store: inmemory
+      storage:
+        filesystem:
+          chunks_directory: /loki/chunks
+          rules_directory: /loki/rules
+
+    schema_config:
+      configs:
+        - from: "2024-01-01"
+          store: tsdb
+          object_store: filesystem
+          schema: v13
+          index:
+            prefix: index_
+            period: 24h
+
+    limits_config:
+      retention_period: 168h  # 7 days: the criterion-5 evidence must still be there at a later demo; the 1 Gi volume covers it
+
+    compactor:
+      working_directory: /loki/compactor
+      retention_enabled: true  # without this, retention_period above is ignored
+      delete_request_store: filesystem
+
+    analytics:
+      reporting_enabled: false  # no call home from a cluster that must have no other egress
+kind: ConfigMap
+metadata:
+  name: loki-config-6c58m9f752
+  namespace: gf-observability
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/name: loki
+    app.kubernetes.io/part-of: golden-fleece
+  name: loki
+  namespace: gf-observability
+spec:
+  ports:
+  - name: http
+    port: 3100
+    targetPort: 3100
+  selector:
+    app.kubernetes.io/name: loki
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  labels:
+    app.kubernetes.io/name: loki
+    app.kubernetes.io/part-of: golden-fleece
+  name: loki-data
+  namespace: gf-observability
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/name: loki
+    app.kubernetes.io/part-of: golden-fleece
+  name: loki
+  namespace: gf-observability
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: loki
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: loki
+        app.kubernetes.io/part-of: golden-fleece
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - -config.file=/etc/loki/loki.yaml
+        image: docker.io/grafana/loki@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        livenessProbe:
+          failureThreshold: 5
+          httpGet:
+            path: /ready
+            port: 3100
+          periodSeconds: 20
+          timeoutSeconds: 3
+        name: loki
+        ports:
+        - containerPort: 3100
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3100
+          periodSeconds: 10
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: 500m
+            memory: 256Mi
+          requests:
+            cpu: 50m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        startupProbe:
+          failureThreshold: 30
+          httpGet:
+            path: /ready
+            port: 3100
+          periodSeconds: 5
+          timeoutSeconds: 3
+        volumeMounts:
+        - mountPath: /etc/loki
+          name: config
+          readOnly: true
+        - mountPath: /loki
+          name: data
+        - mountPath: /tmp
+          name: tmp
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - configMap:
+          name: loki-config-6c58m9f752
+        name: config
+      - name: data
+        persistentVolumeClaim:
+          claimName: loki-data
+      - emptyDir:
+          sizeLimit: 16Mi
+        name: tmp

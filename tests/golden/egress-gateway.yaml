@@ -1,0 +1,278 @@
+apiVersion: v1
+data:
+  fluent-bit.conf: |
+    # Fluent Bit sidecar for the egress gateway (plan 7.2, ADR 0009). Classic format. Written from memory of the Fluent
+    # Bit docs and NOT yet run: TBD (blocked: network) verify every key against the pinned version.
+    [SERVICE]
+        Flush        5
+        Log_Level    warn
+        Grace        5
+        # The built-in HTTP server answers the pod probes on port 2020 (the default listen address is all interfaces,
+        # which the kubelet needs). Health_Check is left off on purpose: it reports output errors, so a Loki outage
+        # would fail the probe. The probes use /api/v1/uptime, which only says "the process is running".
+        HTTP_Server  On
+        HTTP_Port    2020
+
+    [INPUT]
+        Name             tail
+        Path             /var/log/egress/access.log
+        Tag              egress
+        # Remembers how far it read. Lives on its own small volume because the log mount is read-only.
+        DB               /var/lib/fluent-bit/position.db
+        # The memory cap: when Loki is down the buffer stops growing here, then reading pauses.
+        Mem_Buf_Limit    2MB
+        Skip_Long_Lines  On
+
+    [OUTPUT]
+        Name         loki
+        Match        egress
+        Host         loki.gf-observability.svc.cluster.local
+        Port         3100
+        # Labels are session and source only. The request id stays inside the line (plan 7.2).
+        Labels       session=${LAB_SESSION}, source=egress
+        # Bounded: after 3 failed tries the batch is dropped and the gateway is unaffected.
+        Retry_Limit  3
+kind: ConfigMap
+metadata:
+  name: egress-gateway-fluent-bit-t8tfg8ghh4
+  namespace: gf-egress
+---
+apiVersion: v1
+data:
+  nginx.conf: |
+    # Egress gateway (plan 5, ADR 0003): the only way out of the backend namespace. One allowed route, to the model.
+    # Written from memory of the NGINX docs and NOT yet run: `nginx -t` and the stub-model request test are CI steps,
+    # pending (CI). Checked statically by scripts/check_egress_config.py.
+    worker_processes 1;  # one small pod; more workers only cost memory
+    # The image runs as a non-root user with a read-only root filesystem, so every file NGINX writes goes to /tmp.
+    pid /tmp/nginx.pid;
+    error_log /dev/stderr warn;
+
+    events {
+      worker_connections 64;
+    }
+
+    http {
+      client_body_temp_path /tmp/client_temp;
+      proxy_temp_path /tmp/proxy_temp;
+      fastcgi_temp_path /tmp/fastcgi_temp;
+      uwsgi_temp_path /tmp/uwsgi_temp;
+      scgi_temp_path /tmp/scgi_temp;
+      server_tokens off;  # do not advertise the NGINX version
+
+      # Use the caller's X-Request-Id; make one only if it is missing, so every line carries an id (acceptance 5).
+      map $http_x_request_id $trace_id {
+        default $http_x_request_id;
+        ""      $request_id;
+      }
+
+      # One JSON object per line. escape=json makes quotes in a value safe. Grafana finds a request by the id
+      # text inside the line; it is deliberately not a Loki label (a label per request would blow up the index).
+      # The key is requestId, as in the services and harbour logs (ADR 0009 key parity).
+      log_format egress escape=json '{"ts":"$time_iso8601","source":"egress","requestId":"$trace_id","method":"$request_method","uri":"$uri","status":$status,"upstream_status":"$upstream_status","request_time":$request_time}';
+      # Two copies: the file is read by the log-shipper sidecar (Loki); stdout is for kubectl logs.
+      access_log /var/log/egress/access.log egress;
+      access_log /dev/stdout egress;
+
+      # Rate limit per caller address: the hint service is the only caller, so 10 per second is generous for a game
+      # and still stops a runaway loop from hammering the model. Over the limit gives 429 (not NGINX's default 503).
+      limit_req_zone $binary_remote_addr zone=hint:1m rate=10r/s;
+      limit_req_status 429;
+
+      # A hint request carries one 7x7 board and a state: well under 64 KiB. Bigger bodies are refused with 413.
+      client_max_body_size 64k;
+
+      server {
+        listen 8080;  # above 1023, so no extra privilege is needed
+
+        # Answered by NGINX itself, so a model outage never makes the gateway pod NotReady.
+        location = /healthz {
+          access_log off;
+          default_type text/plain;
+          return 200 "Healthy\n";
+        }
+
+        # The one allowed route (Q44). The model's own deadline is 400 ms; the read timeout is 300 ms so the gateway
+        # gives up first and answers 504, and the hint service falls back to its own answer.
+        location = /api/hint {
+          limit_req zone=hint burst=5 nodelay;
+          # The host name is looked up once, when NGINX starts: the model is in an earlier sync wave, and its
+          # Service address does not change when the pod is replaced. If the model Service does not exist yet,
+          # NGINX exits at start ("host not found") and the pod restarts until it does: it heals itself, so there is
+          # no resolver here on purpose (docs/bootstrap.md, "Expected noise at first start").
+          proxy_pass http://model.gf-external.svc.cluster.local:5056;
+          proxy_http_version 1.1;
+          proxy_set_header X-Request-Id $trace_id;
+          proxy_connect_timeout 1s;
+          proxy_send_timeout 1s;
+          proxy_read_timeout 300ms;
+          # No retry here (ADR 0003): a second try inside the deadline would only make the timeout longer.
+          proxy_next_upstream off;
+        }
+
+        # Everything else is refused, so a compromised hint service cannot use the gateway to reach other paths.
+        location / {
+          return 403;
+        }
+      }
+    }
+kind: ConfigMap
+metadata:
+  name: egress-gateway-nginx-4g65b6g8hg
+  namespace: gf-egress
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/name: egress-gateway
+    app.kubernetes.io/part-of: golden-fleece
+  name: egress-gateway
+  namespace: gf-egress
+spec:
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+  selector:
+    app.kubernetes.io/name: egress-gateway
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/name: egress-gateway
+    app.kubernetes.io/part-of: golden-fleece
+  name: egress-gateway
+  namespace: gf-egress
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: egress-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: egress-gateway
+        app.kubernetes.io/part-of: golden-fleece
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - image: docker.io/nginxinc/nginx-unprivileged@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /healthz
+            port: 8080
+          periodSeconds: 20
+        name: egress-gateway
+        ports:
+        - containerPort: 8080
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          periodSeconds: 10
+        resources:
+          limits:
+            cpu: 150m
+            memory: 48Mi
+          requests:
+            cpu: 10m
+            memory: 16Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        startupProbe:
+          failureThreshold: 15
+          httpGet:
+            path: /healthz
+            port: 8080
+          periodSeconds: 2
+        volumeMounts:
+        - mountPath: /etc/nginx/nginx.conf
+          name: nginx-config
+          readOnly: true
+          subPath: nginx.conf
+        - mountPath: /var/log/egress
+          name: logs
+        - mountPath: /tmp
+          name: tmp
+      - args:
+        - --config=/fluent-bit/etc/fluent-bit.conf
+        env:
+        - name: LAB_SESSION
+          value: p5-team-a
+        image: cr.fluentbit.io/fluent/fluent-bit@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /api/v1/uptime
+            port: 2020
+          periodSeconds: 20
+        name: log-shipper
+        ports:
+        - containerPort: 2020
+          name: health
+        readinessProbe:
+          httpGet:
+            path: /api/v1/uptime
+            port: 2020
+          periodSeconds: 10
+        resources:
+          limits:
+            cpu: 150m
+            memory: 48Mi
+          requests:
+            cpu: 10m
+            memory: 16Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsUser: 10001
+        startupProbe:
+          failureThreshold: 15
+          httpGet:
+            path: /api/v1/uptime
+            port: 2020
+          periodSeconds: 2
+        volumeMounts:
+        - mountPath: /fluent-bit/etc/fluent-bit.conf
+          name: fluent-bit-config
+          readOnly: true
+          subPath: fluent-bit.conf
+        - mountPath: /var/log/egress
+          name: logs
+          readOnly: true
+        - mountPath: /var/lib/fluent-bit
+          name: fb-state
+      securityContext:
+        runAsGroup: 101
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - configMap:
+          name: egress-gateway-nginx-4g65b6g8hg
+        name: nginx-config
+      - configMap:
+          name: egress-gateway-fluent-bit-t8tfg8ghh4
+        name: fluent-bit-config
+      - emptyDir:
+          sizeLimit: 16Mi
+        name: logs
+      - emptyDir:
+          sizeLimit: 4Mi
+        name: fb-state
+      - emptyDir:
+          sizeLimit: 16Mi
+        name: tmp

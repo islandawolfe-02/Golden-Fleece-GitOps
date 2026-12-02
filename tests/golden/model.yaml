@@ -1,0 +1,103 @@
+apiVersion: v1
+data:
+  HINT_DEADLINE_MS: "400"
+  HINT_MODE: success
+kind: ConfigMap
+metadata:
+  name: model-config-d66hmtfgct
+  namespace: gf-external
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/name: model
+    app.kubernetes.io/part-of: golden-fleece
+  name: model
+  namespace: gf-external
+spec:
+  ports:
+  - name: http
+    port: 5056
+    targetPort: 5056
+  selector:
+    app.kubernetes.io/name: model
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/name: model
+    app.kubernetes.io/part-of: golden-fleece
+  name: model
+  namespace: gf-external
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: model
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: model
+        app.kubernetes.io/part-of: golden-fleece
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: LISTEN_HOST
+          value: 0.0.0.0
+        - name: HINT_PORT
+          value: "5056"
+        - name: HINT_MODE
+          valueFrom:
+            configMapKeyRef:
+              key: HINT_MODE
+              name: model-config-d66hmtfgct
+        - name: HINT_DEADLINE_MS
+          valueFrom:
+            configMapKeyRef:
+              key: HINT_DEADLINE_MS
+              name: model-config-d66hmtfgct
+        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/model@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /healthz
+            port: 5056
+          periodSeconds: 20
+        name: model
+        ports:
+        - containerPort: 5056
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 5056
+          periodSeconds: 10
+        resources:
+          limits:
+            cpu: 200m
+            memory: 96Mi
+          requests:
+            cpu: 20m
+            memory: 40Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        startupProbe:
+          failureThreshold: 15
+          httpGet:
+            path: /healthz
+            port: 5056
+          periodSeconds: 2
+      securityContext:
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
