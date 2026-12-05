@@ -255,10 +255,12 @@ class TestOtherFiles(unittest.TestCase):
         for word in ("digest", "allow-list", "secret", "scan"):
             self.assertIn(word, text)
 
-    def test_scan_results_skeleton_marks_every_scan_pending_never_passed(self):
+    def test_unrun_scan_rows_cannot_claim_a_pass(self):
         text = (ROOT / "evidence" / "scan-results.md").read_text(encoding="utf-8")
         self.assertIn("pending scan", text)
-        self.assertNotRegex(text.lower(), r"\bpassed\b")
+        for line in text.splitlines():
+            if line.startswith("|") and "TBD" in line:
+                self.assertNotRegex(line.lower(), r"\bpass(?:ed)?\b")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,59 @@
+executed on Mac (2026-12-06, Asia/Kolkata)
+source commit during candidate assessment: 90d3851ffb339c4b7577c5edae435ea869fbf99d
+candidate: Alpine 3.25.0, Docker Official Image
+image index: docker.io/library/alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+
+Scope: replace the temporary network-policy probe image only. The probe is not an Application image.
+Pinning the multi-platform index retains linux/amd64 and linux/arm64 support.
+Image content matches the candidate runtime/scan evidence; no application or probe-script code changed.
+
+Runtime controls:
+command: nc -z -w 1 127.0.0.1 18080, with a temporary local nc listener and then the closed port
+positive control: the open TCP port is reached (exit 0)
+negative control: the closed TCP port returns exactly 1
+container restrictions: network none, read-only root, UID/GID 65534, capabilities ALL dropped, no-new-privileges
+arm64 control: exit 0
+amd64 control: exit 0 under Docker emulation
+
+Original amd64 launch returned Docker exit 125 with a cannot-overwrite-index-digest error before nc ran.
+The successful retry selected the amd64 child manifest directly. The original failure was preserved, not overwritten.
+The retry revalidated the existing successful scan reports by content hash, index/manifest/config identity and database freshness.
+Future assessments select each platform child for runtime execution and label Docker exit 125 as a runtime error.
+
+Scanner: docker.io/aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+version: 0.77.0; scanner process linux/arm64, target platform explicit for each scan
+flags: image --image-src remote --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --ignorefile /dev/null --list-all-pkgs --format json
+DB UpdatedAt: 2026-12-05T13:13:38.714295362Z
+DB DownloadedAt: 2026-12-05T18:44:30.445574052Z
+DB NextUpdate: 2026-12-06T13:13:38.714295092Z
+Both scans used the same fresh database snapshot.
+
+platform | inventoried OS packages | HIGH | CRITICAL | secrets | scan exit | runtime exit
+linux/arm64 | 16 | 0 | 0 | 0 | 0 | 0
+linux/amd64 | 16 | 0 | 0 | 0 | 0 | 0
+
+Platform identities:
+linux/arm64 manifest: sha256:ca854714302d4ae20c984954864dd1e314230ddbf2164d78300429d975f9c306
+linux/arm64 image ID: sha256:1c3ba173e3fb1617630b113a9388a568220cb505b52e5b356d637105925ea999
+linux/arm64 scan report sha256: 706df668e069bc3a115bce56d4982d47d1c8a20c28af0591f0f2f0b1d790d57b
+linux/amd64 manifest: sha256:9a02d613f3a6d99870f9a9dd74a8cd2fe7cd1e61ff8d0b44381464e26b8b8d0d
+linux/amd64 image ID: sha256:444018b91268b305464e953ed17c2a36d0ef10f23f4a621e1f12a922272a73cd
+linux/amd64 scan report sha256: 8aec1c582d354493dcd71d5080a3baee5cdc6a4353de9efd163228b09ef3b168
+original arm64 runtime log sha256: de75befe881123767e87647baed5c20b60bf0399f4eba478dbda8220120b111d
+original amd64 runtime error log sha256: 5da5c4b5fe50d5ed29a22f0d5e27c89612b016aae48a3d7084ca7abfb81d0920
+amd64 successful retry log sha256: 533dad55aef86443156e9c61633a01d6d2ff6013603a447a3c85f32515cf6a6f
+amd64 retry inspected image sha256: 3ea3114092e265a2167b1fb1366d5ee1c867e6ff9a031bb6bf627f8a47d16200
+combined retry summary sha256: 003459728c26f6deb8a8e86e017bcc60a3b0ad7e73f5e9ee1e3d47673d6a816e
+
+Baseline and limits:
+- The superseded netshoot v0.17 pin failed the earlier CI Trivy 0.70.0 HIGH/CRITICAL gate with 229 HIGH and 17 CRITICAL occurrences. Original records are preserved.
+- The newer probe assessment uses Trivy 0.77.0; the versions/dates differ and these counts are not a same-database numerical comparison.
+- Unlike the earlier BusyBox-only image, Alpine has an actual OS package inventory: 16 packages per architecture, OS family alpine, version 3.25.0.
+- No severity reduction, ignore entry or waiver was used.
+- Repository CI still uses the pinned Trivy action default engine; CI verification of the updated PR remains pending and is not inferred from these local results.
+- 67 focused CI/documentation/promotion tests passed in a disposable copy after the pin/allowlist/docs changes.
+- The scan-index test now forbids pass claims on TBD rows while permitting completed, evidenced scan results.
+- No golden render change is needed: the probe is selected at runtime from promotion/probe-image.txt.
+PENDING actual Kubernetes DNS and Calico NetworkPolicy flow controls after deployment.
+PENDING resolution of the separate nginx, Fluent Bit, Grafana and Image Updater image findings.
+PASS candidate scans and isolated runtime controls on both architectures; no claim of complete deployment readiness.
