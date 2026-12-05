@@ -1,0 +1,45 @@
+executed on Mac (2026-12-03)
+repo commit: 90d3851
+command: python3 .tools/assess-image-candidates.py
+exit: 1
+--- output ---
+Unable to find image 'aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36' locally
+docker.io/aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36: Pulling from aquasec/trivy
+d3531b7a4f21: Pulling fs layer
+a8ab725f95b4: Pulling fs layer
+faff23e638de: Pulling fs layer
+f621caeee3fa: Pulling fs layer
+f621caeee3fa: Waiting
+a8ab725f95b4: Verifying Checksum
+a8ab725f95b4: Download complete
+f621caeee3fa: Verifying Checksum
+f621caeee3fa: Download complete
+d3531b7a4f21: Verifying Checksum
+d3531b7a4f21: Download complete
+d3531b7a4f21: Pull complete
+a8ab725f95b4: Pull complete
+faff23e638de: Verifying Checksum
+faff23e638de: Download complete
+faff23e638de: Pull complete
+f621caeee3fa: Pull complete
+Digest: sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+Status: Downloaded newer image for aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+Scanner: docker.io/aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 (Trivy 0.77.0; CI previously used 0.70.0)
+Scanning nginx...
+nginx: BLOCKED HIGH=70 CRITICAL=1 packages=150
+Scanning fluent-bit...
+fluent-bit: BLOCKED HIGH=6 CRITICAL=0 packages=49
+Scanning grafana...
+grafana: BLOCKED HIGH=16 CRITICAL=0 packages=1987
+Scanning image-updater...
+image-updater: BLOCKED HIGH=7 CRITICAL=0 packages=305
+Scanning probe...
+probe: COVERAGE_GAP HIGH=0 CRITICAL=0 packages=0
+probe nc control: PASS
+RESULT nginx: BLOCKED
+RESULT fluent-bit: BLOCKED
+RESULT grafana: BLOCKED
+RESULT image-updater: BLOCKED
+RESULT probe: COVERAGE_GAP
+Reports: .git/local-docs/security-candidates/assessment-20261203-010210
+No deployment pins changed. A local candidate result does not replace a green PR run.
