@@ -1,0 +1,5 @@
+FROM docker.io/nginx/nginx-unprivileged@sha256:00dd7b9d89a7683b2681184cbaa9535aa98d93d3a138ddd9ad323a16f000e35c AS upstream
+FROM upstream AS patched
+USER 0
+RUN set -eu; before="$(sha256sum /usr/sbin/nginx)"; apk add --no-cache --upgrade busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0; test "$before" = "$(sha256sum /usr/sbin/nginx)"
+USER 101
