@@ -16,7 +16,7 @@ These are `TBD (blocked: network)` in the repo. Do them on a branch on the Mac, 
 | Image Updater pin and kinds | `base/image-updater`, `bootstrap/projects.yaml` | pin the upstream remote base by commit, list its kinds, fix the `p5-platform` whitelist, check the config keys (V8) |
 | The golden files | `tests/golden/<component>.yaml` | `bash scripts/install-tools.sh`, then `bash scripts/build-all.sh --bless` (renders every overlay and writes its golden file; only this flag writes them). Read `git diff tests/golden` line by line, then commit the goldens on this branch. **Do this BEFORE branch protection is switched on and the first pull request is opened**: until the goldens exist, `build-all.sh` fails (it never compares against nothing), so the first PR could not pass `validate` |
 | The Image Updater controller | `base/image-updater` | write the controller Deployment, or list the upstream manifests as a remote base pinned to a 40-character commit; until then `bash scripts/check-image-updater.sh` prints NOT READY (an Application that deploys only a ConfigMap would look Healthy with nothing installed) |
-| The probe image | `promotion/probe-image.txt` | the verified multi-platform netshoot pin; also included in the CI image scan list |
+| The probe image | `promotion/probe-image.txt` | the verified multi-platform Alpine 3.25.0 pin with nc; also included in the CI image scan list |
 
 ## Steps
 
