@@ -1,0 +1,74 @@
+executed on Mac (2026-12-06, Asia/Kolkata)
+source repository commit: 379c99b451e2691b54936ee7ae6a1894269c4d19
+build command: python3 .tools/build-fluent-bit-candidate.py
+build exit: 0
+build reports: .git/local-docs/fluent-bit-build-20261206-021355-065622
+build summary SHA-256: a8453fa8fada74b2bfcd33d1bc071616abab2c34f8607d7e6a988e2d48b7c9db
+runtime command: python3 .tools/check-fluent-bit-runtime.py
+runtime exit: 0
+runtime reports: .git/local-docs/fluent-bit-runtime-20261206-023932-112599
+runtime summary SHA-256: 64aa4a5295f698b0931c80f4fb94b24deb4aaeb5f0e26ccdc51d5bc0c8d1fe1c
+
+Scope: local minimal Fluent Bit candidate; no publishing or deployment pin change.
+release: 5.2.1
+upstream source commit: d83ce705c6abae6526dfdeecbc736aa199eda339
+source archive SHA-256: c2eedd8f9cd78ab049991b7c528da8d358fd620ff5411a5c4c8c3ed1b6223014
+Containerfile SHA-256: eab1f4d5676449935657484bb4344f87583e621f295d6f35cd05528d3e5ef14e
+base index: docker.io/library/alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+superseded runtime index: cr.fluentbit.io/fluent/fluent-bit@sha256:8db4e4fc1009fd6dabac7e6a3366ad006ca0c3a140ea938db79044d52964943d
+
+The first local compile stopped on missing fts.h; its original report was retained.
+Corrected recipe installs exact musl-fts-dev/musl-fts 1.2.7-r7 and links ChunkIO to fts.
+No filesystem feature or guard was disabled to bypass that failure.
+
+Retained features: tail input, Loki output, SQLite positions, TLS and HTTP server.
+Unused plugins disabled; curl and systemd are absent from runtime linkage and package inventory.
+Shared libraries verified by ldd: libssl.so.3, libcrypto.so.3, libzstd.so.1, libfts.so.0.
+Verified package versions: libssl3/libcrypto3 3.5.10-r0, zstd-libs 1.6.0-r1, musl-fts 1.2.7-r7.
+Compiled executable version: 5.2.1 on both architectures.
+Both actual shipper configs validated against upstream and candidate images.
+
+scanner: docker.io/aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+version: 0.77.0
+flags: image --image-src docker --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --ignorefile /dev/null --list-all-pkgs --format json
+DB UpdatedAt: 2026-12-05T13:13:38.714295362Z
+DB DownloadedAt: 2026-12-05T18:44:30.445574052Z
+DB NextUpdate: 2026-12-06T13:13:38.714295092Z
+Same fresh database snapshot used for both candidate scans.
+
+linux/arm64
+local tag: gfq-local/fluent-bit-minimal:20261206-021355-065622-arm64
+image ID: sha256:8be0edbc57f1cdf1fc19d2fa973abfda9ba3542e9a91b0228bbdbb3866f1eddd
+report SHA-256: 63fa5ebf10328da554c971ec58b59d2d141571f1925cc44661fbb7f74325e788
+OS packages: 21; HIGH: 0; CRITICAL: 0; secrets: 0; scan exit: 0
+
+linux/amd64
+local tag: gfq-local/fluent-bit-minimal:20261206-021355-065622-amd64
+image ID: sha256:db8821beeb4b70d56dad7ee8e8974a9428e107d1b2c78165ea49ba39b8b80a19
+report SHA-256: 46888739f07713225b6d9476ba76d125c40ceb0d07f16a950574ca78ee081aa3
+OS packages: 21; HIGH: 0; CRITICAL: 0; secrets: 0; scan exit: 0
+
+Runtime matrix: upstream/candidate x linux/arm64/linux/amd64 x egress-gateway/harbour; all eight PASS.
+Upstream platform references:
+linux/arm64: cr.fluentbit.io/fluent/fluent-bit@sha256:8774a1f0bf2e8b53efbc52be7ee2d417ff5a84d8e8701cc835a99fefa36f3708
+linux/amd64: cr.fluentbit.io/fluent/fluent-bit@sha256:7bdfa4519e1acb6e6283107618ed0c485598ab9cb02325939fc2b1196fced4c5
+HTTP fixture image ID: sha256:400bb7a66a2cc28d926e2df7a20dfb402c4428caf2d7154b7f065deb0ca07d4a
+
+Controls required for every matrix case:
+- UID10001; deployment group101 for egress and10001 for harbour.
+- Read-only root and input logs, capabilities ALL dropped, no-new-privileges.
+- Existing 150m CPU / 48Mi memory limits; no OOM termination.
+- Exact original shipper configs; isolated internal Docker network and synthetic logs only.
+- Successful POST to /loki/api/v1/push with session/source labels only, request ID in the log line.
+- Quotes, backslashes and Unicode preserved through payload encoding.
+- SQLite position offset equals input byte length.
+- Line written while stopped is delivered after restarting with the same position database.
+- Previously delivered line is not replayed successfully after restart.
+- Observed HTTP503 followed by healthy uptime probes and successful delivery after recovery.
+- Original Mem_Buf_Limit and Retry_Limit unchanged.
+
+PASS two candidate scans and all eight upstream/candidate runtime scenarios.
+Limits: amd64 ran under emulation. The OS scan does not comprehensively inventory bundled native C libraries.
+PENDING actual Loki indexing/query checks and Kubernetes/Calico behavior.
+PENDING publication, registry multi-platform identity checks and hosted scans of replacement deployment pins.
+PENDING separate Grafana dependency fix. No severity reduction or waiver applied.

@@ -1,0 +1,14 @@
+FROM docker.io/library/alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS build
+RUN apk add --no-cache build-base=0.5-r4 cmake=4.3.4-r0 flex=2.6.4-r8 bison=3.8.2-r3 openssl-dev=3.5.10-r0 pkgconf=3.0.11-r0 zlib-dev=1.4-r0 zstd-dev=1.6.0-r1 musl-fts-dev=1.2.7-r7
+COPY fluent-bit-source.tar.gz /tmp/source.tar.gz
+RUN echo 'c2eedd8f9cd78ab049991b7c528da8d358fd620ff5411a5c4c8c3ed1b6223014  /tmp/source.tar.gz' | sha256sum -c - && mkdir /src && tar -xzf /tmp/source.tar.gz -C /src --strip-components=1
+# Alpine supplies file-tree traversal outside libc; link ChunkIO to that library.
+RUN printf '%s\n' 'target_link_libraries(chunkio-static fts)' >> /src/lib/chunkio/src/CMakeLists.txt
+RUN cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DFLB_RELEASE=On -DFLB_DEBUG=Off -DFLB_IPO=Off -DFLB_MINIMAL=On -DFLB_IN_TAIL=On -DFLB_OUT_LOKI=On -DFLB_HTTP_SERVER=On -DFLB_SQLDB=On -DFLB_TLS=On -DFLB_PREFER_SYSTEM_LIB_ZSTD=On -DFLB_SHARED_LIB=Off -DFLB_EXAMPLES=Off -DFLB_WASM=Off -DFLB_WAMRC=Off -DFLB_ZIG=Off -DFLB_KAFKA=Off -DFLB_LUAJIT=Off -DFLB_PROXY_GO=Off -DFLB_CUSTOM_CALYPTIA=Off -DFLB_AWS=Off -DFLB_SIGNV4=Off -DFLB_STREAM_PROCESSOR=Off -DFLB_CHUNK_TRACE=Off -DFLB_CONFIG_YAML=Off -DFLB_RIPSER=Off -DFLB_BACKTRACE=Off && cmake --build /build --parallel 2 --target fluent-bit-bin
+FROM docker.io/library/alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+RUN apk add --no-cache ca-certificates=20261020-r0 libstdc++=15.2.0-r9 libgcc=15.2.0-r9 libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 zlib=1.4-r0 zstd-libs=1.6.0-r1 musl-fts=1.2.7-r7 && mkdir -p /fluent-bit/bin /fluent-bit/etc /var/lib/fluent-bit && chown 10001:10001 /var/lib/fluent-bit
+COPY --from=build /build/bin/fluent-bit /fluent-bit/bin/fluent-bit
+USER 10001:10001
+WORKDIR /
+ENTRYPOINT ["/fluent-bit/bin/fluent-bit"]
+CMD ["--config=/fluent-bit/etc/fluent-bit.conf"]
