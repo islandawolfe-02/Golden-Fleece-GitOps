@@ -1,0 +1,69 @@
+executed on Mac (2026-12-06, Asia/Kolkata)
+source commit: 29c756ba6c7822f413173cb5dc178031e916d92a
+command: python3 .tools/build-patched-platform-images.py
+exit: 0
+reports: .git/local-docs/patched-images-20261206-011854-775705
+summary SHA-256: dbbd51d94d85bc31fc957f1cf6105f4b90da90809f290127e081318dfa1c1723
+
+Scope: local derived-image trials for NGINX and Image Updater only; no publish, deployment or pin change.
+Both upstream images failed the preceding hosted scan with seven HIGH occurrences each.
+The local patched scans used a different engine/database snapshot; these are not same-database numerical comparisons.
+
+Exact upstream parents:
+nginx: docker.io/nginx/nginx-unprivileged@sha256:00dd7b9d89a7683b2681184cbaa9535aa98d93d3a138ddd9ad323a16f000e35c
+image-updater: quay.io/argoprojlabs/argocd-image-updater@sha256:7f85ddf6089fe61be3b7e05f3d9d3aa9376076a884e83477d6249784e00305f9
+
+Package replacements:
+busybox, busybox-binsh, ssl_client: 1.37.0-r31 -> 1.37.0-r32
+libcrypto3, libssl3: 3.5.9-r1 -> 3.5.10-r0
+All four resulting scan inventories contain these exact patched versions.
+The application executable SHA-256 was asserted unchanged during each build.
+Runtime users remain NGINX101 and Image Updater1000.
+Entrypoint, command, working directory and environment matched the corresponding upstream image.
+
+Runtime controls passed on upstream and patched images for both architectures:
+- NGINX: actual gateway config with an isolated local model stub; config syntax, health, POST proxy, request-ID log retention, and HTTP403 for /forbidden and /api/hint/extra.
+- Image Updater: inherited tini/manager entrypoint, version1.5.1, local Git repository/clone, SSH executable startup, CA bundle and askpass availability.
+- Network none, read-only root, all capabilities dropped, no-new-privileges; only explicit scratch directories writable.
+- arm64 ran natively; amd64 ran under Docker emulation.
+
+Scanner: docker.io/aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+version: 0.77.0
+flags: image --image-src docker --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --ignorefile /dev/null --list-all-pkgs --format json
+DB UpdatedAt: 2026-12-05T13:13:38.714295362Z
+DB DownloadedAt: 2026-12-05T18:44:30.445574052Z
+DB NextUpdate: 2026-12-06T13:13:38.714295092Z
+Same fresh database snapshot required for all four scans.
+Each report's image ID and Linux architecture matched its inspected local image.
+OS package inventories present; Image Updater's manager Go dependency inventory also present.
+
+nginx linux/arm64
+local tag: gfq-local/nginx-patched:20261206-011854-775705-arm64
+image ID: sha256:400bb7a66a2cc28d926e2df7a20dfb402c4428caf2d7154b7f065deb0ca07d4a
+report SHA-256: 1809ac820e279265da88914ae80288405d8480c95bff7e7b6c80bfe0053e27c5
+packages: 70; HIGH: 0; CRITICAL: 0; secrets: 0; scan exit: 0; runtime: PASS
+
+nginx linux/amd64
+local tag: gfq-local/nginx-patched:20261206-011854-775705-amd64
+image ID: sha256:5a30348a70dba44747007a02af41eea122f765dbee60b3497d6e20ed752c76a9
+report SHA-256: 0984f952dbf2deb9ebc899f6e2ba787d25bc027e6a9cf74e0a4f8dd28f3d4612
+packages: 70; HIGH: 0; CRITICAL: 0; secrets: 0; scan exit: 0; runtime: PASS
+
+image-updater linux/arm64
+local tag: gfq-local/image-updater-patched:20261206-011854-775705-arm64
+image ID: sha256:5f3d3327852735e8c4cda5e9f692e78e6820c4f040d711286bec06eb230c2dd4
+report SHA-256: 7ec90cc87fa30cbfb3aa8ca8bc4da81ce1189735685e348e96b61fea393b3818
+packages: 305; HIGH: 0; CRITICAL: 0; secrets: 0; scan exit: 0; runtime: PASS
+
+image-updater linux/amd64
+local tag: gfq-local/image-updater-patched:20261206-011854-775705-amd64
+image ID: sha256:fc443cb1da76ccf4b5c58864a9e42d83b392fd717521b419e6939ade13f6e603
+report SHA-256: 38c8beaad8f7fcc622fb93547a86c694a668d9edc508eaf1e3f099ab40870aae
+packages: 305; HIGH: 0; CRITICAL: 0; secrets: 0; scan exit: 0; runtime: PASS
+
+PASS four local patched-image scans and both-architecture isolated runtime controls.
+PENDING registry publication and multi-platform index verification.
+PENDING hosted CI verification of any replacement deployment pins.
+PENDING live Image Updater reconciliation, GitHub write-back, TLS/SSH authentication and actual cluster/Calico behavior.
+PENDING separate Fluent Bit and Grafana image fixes.
+The existing HIGH/CRITICAL gate and deployment image references were not weakened or changed.
