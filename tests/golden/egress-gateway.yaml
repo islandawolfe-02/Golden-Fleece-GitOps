@@ -159,7 +159,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-      - image: docker.io/nginx/nginx-unprivileged@sha256:00dd7b9d89a7683b2681184cbaa9535aa98d93d3a138ddd9ad323a16f000e35c
+      - image: ghcr.io/islandawolfe-02/golden-fleece-gitops/nginx@sha256:8544259d978c1a7613b5a6074b40a27a123f40ac6b58a491fd418f4c07f2a67b
         livenessProbe:
           failureThreshold: 3
           httpGet:
@@ -208,7 +208,7 @@ spec:
         env:
         - name: LAB_SESSION
           value: p5-team-a
-        image: cr.fluentbit.io/fluent/fluent-bit@sha256:8db4e4fc1009fd6dabac7e6a3366ad006ca0c3a140ea938db79044d52964943d
+        image: ghcr.io/islandawolfe-02/golden-fleece-gitops/fluent-bit@sha256:6b51c5856ac9ce61f3e518cd9457961af4ea53ae3e3351c6d18a05c25c2fff0e
         livenessProbe:
           failureThreshold: 3
           httpGet:

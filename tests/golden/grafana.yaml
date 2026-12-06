@@ -225,7 +225,7 @@ spec:
           value: "false"
         - name: GF_LOG_MODE
           value: console
-        image: docker.io/grafana/grafana@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+        image: ghcr.io/islandawolfe-02/golden-fleece-gitops/grafana@sha256:637972db4f50f0fe6759c24dc0a496eafb95dc68893a607f620fe71fa7ab29c3
         livenessProbe:
           failureThreshold: 5
           httpGet:

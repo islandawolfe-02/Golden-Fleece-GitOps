@@ -1,6 +1,6 @@
-# Local patched platform image candidates
+# Patched platform images
 
-The NGINX 1.30.8 and Image Updater 1.5.1 recipes preserve their pinned upstream application binaries while updating vulnerable Alpine packages. Fluent Bit 5.2.1 is rebuilt from a pinned upstream source commit with the features used by the two log shippers. These are local candidates; no replacement image has been published or selected in a deployment overlay.
+The NGINX 1.30.8 and Image Updater 1.5.1 recipes preserve their pinned upstream application binaries while updating vulnerable Alpine packages. Fluent Bit 5.2.1 is rebuilt from a pinned upstream source commit with the features used by the two log shippers. Both architectures are published under ghcr.io/islandawolfe-02/golden-fleece-gitops and proposed by index digest in overlays/mac. Published-image CI adoption and actual cluster acceptance remain pending.
 
 The NGINX and Image Updater recipes restore the upstream runtime user and inherit the upstream entrypoint, command and environment. Those builds fail if the application executable changes during the package update.
 
@@ -46,7 +46,7 @@ For amd64, change both the platform and tag suffix. The runtime uses UID/GID 100
 
 [evidence/mac/2026-12-06-patched-platform-images.txt](../evidence/mac/2026-12-06-patched-platform-images.txt) records the tested local image IDs, reports and limits. Both architectures passed isolated runtime controls and HIGH/CRITICAL vulnerability and secret scans.
 
-Before deployment adoption, publish reviewed multi-platform images, verify the registry platform/config identities against the tested builds, update the image allow-list and deployment pins in a reviewed PR, and require its CI scans to pass. Live Image Updater reconciliation, GitHub write-back, TLS/SSH authentication and actual cluster behavior remain pending.
+The published child config IDs match the tested local images. The reviewed index digests, child manifests and config IDs are recorded in [the publication evidence](../evidence/mac/2026-12-06-published-platform-images.txt). Make the packages public, verify anonymous pulls, and require the pin-adoption PR scans to pass before merging. Live Image Updater reconciliation, GitHub write-back, TLS/SSH authentication and actual cluster behavior remain pending.
 
 ## Build and check Grafana
 
@@ -69,10 +69,10 @@ docker buildx build --platform linux/arm64 --target evidence \
 python3 scripts/check-grafana-runtime.py gfq-local/grafana:trial-arm64
 ```
 
-The workflow's grafana-native job runs this build on native AMD64, scans its exact config ID with pinned Trivy 0.77.0 and a fresh database, and compares every core/plugin Go dependency against independently exported build metadata. It also checks the installed binary hashes against the build output. An empty package report, missing binary inventory, HIGH/CRITICAL finding or secret fails the job. No waiver or ignore-unfixed flag is used. The other existing deployment-image scan jobs continue to check the current overlay pins.
+The workflow's grafana-native job runs this build on native AMD64, scans its exact config ID with pinned Trivy 0.77.0 and a fresh database, and compares every core/plugin Go dependency against independently exported build metadata. It also checks the installed binary hashes against the build output. An empty package report, missing binary inventory, HIGH/CRITICAL finding or secret fails the job. No waiver or ignore-unfixed flag is used. The deployment-image scan jobs check the current overlay pins on both linux/amd64 and linux/arm64 with Trivy 0.77.0, vulnerability and secret scanners, and the HIGH/CRITICAL gate.
 
 The native runtime check uses the real provisioning files and Loki configuration, 500m CPU, 256 MiB memory, non-root UID 472, a read-only filesystem, dropped capabilities and no published ports. It proves signed-plugin loading, both read-only dashboards, indexed log values through each panel query, an absent request ID returning no log lines, rejected writes/admin/password access, and re-provisioning after restart. Emulation is rejected because it does not measure the native deployment budget.
 
-[evidence/mac/2026-12-06-grafana-build-runtime.txt](../evidence/mac/2026-12-06-grafana-build-runtime.txt) records the completed local checks and remaining limits. Hosted native AMD64 at 256 MiB is pending until that job passes. The short and broader dependency tests already passed on both the original and patched source; the CI build does not re-run those large source test suites. Workspace modules are bound to the source archive rather than a published module version. Bundled frontend JavaScript is not comprehensively inventoried. Browser rendering and Kubernetes/Calico/PVC verification remain pending.
+[evidence/mac/2026-12-06-grafana-build-runtime.txt](../evidence/mac/2026-12-06-grafana-build-runtime.txt) records the completed local checks and remaining limits. Hosted native AMD64 at 256 MiB passed in run 47641331577 for the recipe-built candidate. The additional published-image step tests the exact overlay digest; that adoption result remains pending until the updated job passes. The short and broader dependency tests already passed on both the original and patched source; the CI build does not re-run those large source test suites. Workspace modules are bound to the source archive rather than a published module version. Bundled frontend JavaScript is not comprehensively inventoried. Browser rendering and Kubernetes/Calico/PVC verification remain pending.
 
 Build caches can consume several GiB. Keep needed candidate images and receipts before removing unused cache with the local cleanup instructions. Any rebuild needs a new scan and runtime check; an earlier image's result does not clear a new build. No image publication or deployment pin change is performed by this job.

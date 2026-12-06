@@ -125,11 +125,16 @@ jobs:
       fail-fast: false
       matrix:
         image: ${{ fromJSON(needs.images.outputs.list) }}
+        platform: [linux/amd64, linux/arm64]
     steps:
-      - name: Trivy scan of ${{ matrix.image }}
+      - name: Trivy scan of ${{ matrix.image }} on ${{ matrix.platform }}
+        env:
+          TRIVY_PLATFORM: ${{ matrix.platform }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ matrix.image }}
+          version: v0.77.0
+          scanners: vuln,secret
           severity: HIGH,CRITICAL
           exit-code: "1"        # a HIGH or CRITICAL finding fails the check; a waiver is a written, dated owner decision
 
@@ -179,6 +184,12 @@ jobs:
           test "$scan_exit" -eq 0
       - name: Real Loki queries and Viewer controls at native deployment limits
         run: python3 scripts/check-grafana-runtime.py "$GFQ_GRAFANA_IMAGE"
+      - name: Test the published Grafana image at native deployment limits
+        run: |
+          set -e
+          published_grafana="$(python3 -c 'import yaml; entry, = yaml.safe_load(open("overlays/mac/grafana/kustomization.yaml"))["images"]; print(entry["name"] + "@" + entry["digest"])')"
+          docker pull --platform linux/amd64 "$published_grafana"
+          python3 scripts/check-grafana-runtime.py "$published_grafana"
       - name: Show runtime diagnostics
         if: always()
         run: |

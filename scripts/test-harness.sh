@@ -49,7 +49,7 @@ mkdir -p "$WORK/stub" "$WORK/two/mac/dev" "$WORK/two/mac/web" "$WORK/golden-empt
 echo "resources: []" > "$WORK/two/mac/dev/kustomization.yaml"
 echo "resources: []" > "$WORK/two/mac/web/kustomization.yaml"
 echo "resources: []" > "$WORK/flat/dev/kustomization.yaml"
-printf '#!/bin/sh\necho "kind: ConfigMap"\n' > "$WORK/stub/kustomize"
+printf '#!/bin/sh\nif [ -n "${HARNESS_RENDER_FIXTURE:-}" ]; then cat "$HARNESS_RENDER_FIXTURE"; else echo "kind: ConfigMap"; fi\n' > "$WORK/stub/kustomize"
 printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = "-ignore-missing-schemas" ] && { echo "forbidden flag"; exit 9; }; done\ncat >/dev/null\n' > "$WORK/stub/kubeconform"
 chmod +x "$WORK/stub/kustomize" "$WORK/stub/kubeconform"
 echo "kind: ConfigMap" > "$WORK/golden-ok/dev.yaml"; echo "kind: ConfigMap" > "$WORK/golden-ok/web.yaml"
@@ -66,6 +66,10 @@ mkdir -p "$WORK/golden-new" "$WORK/golden-none" "$WORK/golden-unwritten"
 expect_exit "build-all --bless writes a golden file per overlay" 0 env TOOLS_DIR="$WORK/stub" OVERLAYS_DIR="$WORK/two" GOLDEN_DIR="$WORK/golden-new" bash scripts/build-all.sh --bless
 [ -s "$WORK/golden-new/dev.yaml" ] && [ -s "$WORK/golden-new/web.yaml" ] && echo "PASS: --bless wrote both golden files" || { echo "FAIL: --bless did not write both golden files"; failures=$((failures + 1)); }
 expect_exit "build-all passes against the files it just blessed" 0 stub_build "$WORK/golden-new"
+expect_exit "build-all refuses to bless a tag-only workload even if its schema passes" 1 env HARNESS_RENDER_FIXTURE=tests/fixtures/policy/bad-image-digest.yaml TOOLS_DIR="$WORK/stub" OVERLAYS_DIR="$WORK/two" GOLDEN_DIR="$WORK/golden-bad" bash scripts/build-all.sh --bless
+[ ! -e "$WORK/golden-bad/dev.yaml" ] && echo "PASS: an unpinned render was not blessed" || { echo "FAIL: an unpinned render was blessed"; failures=$((failures + 1)); }
+expect_exit "build-all accepts a workload that passes policy" 0 env HARNESS_RENDER_FIXTURE=tests/fixtures/policy/good.yaml TOOLS_DIR="$WORK/stub" OVERLAYS_DIR="$WORK/two" GOLDEN_DIR="$WORK/golden-policy-good" bash scripts/build-all.sh --bless
+
 expect_exit "build-all without --bless still fails on a missing golden file" 1 stub_build "$WORK/golden-unwritten"
 [ -z "$(ls -A "$WORK/golden-unwritten")" ] && echo "PASS: the default run wrote no golden file" || { echo "FAIL: the default run wrote a golden file"; failures=$((failures + 1)); }
 expect_exit "build-all refuses an unknown option" 2 env TOOLS_DIR="$WORK/stub" OVERLAYS_DIR="$WORK/two" GOLDEN_DIR="$WORK/golden-none" bash scripts/build-all.sh --bles
