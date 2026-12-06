@@ -68,7 +68,7 @@ spec:
             - {name: tmp, mountPath: /tmp}
         - name: log-shipper  # this exact name is what the policy check looks for (the read-only rule)
           # Bootstrap placeholder digest, same rule as above. Fluent Bit, image name from memory: TBD verify.
-          image: cr.fluentbit.io/fluent/fluent-bit@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          image: ghcr.io/islandawolfe-02/golden-fleece-gitops/fluent-bit@sha256:0000000000000000000000000000000000000000000000000000000000000000
           args:
             - --config=/fluent-bit/etc/fluent-bit.conf
           env:

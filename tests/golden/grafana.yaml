@@ -211,6 +211,10 @@ spec:
           value: Viewer
         - name: GF_AUTH_DISABLE_LOGIN_FORM
           value: "true"
+        - name: GF_AUTH_BASIC_ENABLED
+          value: "false"
+        - name: GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION
+          value: "true"
         - name: GF_USERS_ALLOW_SIGN_UP
           value: "false"
         - name: GF_SERVER_HTTP_PORT
@@ -221,7 +225,7 @@ spec:
           value: "false"
         - name: GF_LOG_MODE
           value: console
-        image: docker.io/grafana/grafana@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        image: ghcr.io/islandawolfe-02/golden-fleece-gitops/grafana@sha256:637972db4f50f0fe6759c24dc0a496eafb95dc68893a607f620fe71fa7ab29c3
         livenessProbe:
           failureThreshold: 5
           httpGet:

@@ -129,7 +129,7 @@ spec:
         env:
         - name: LAB_SESSION
           value: p5-team-a
-        image: cr.fluentbit.io/fluent/fluent-bit@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        image: ghcr.io/islandawolfe-02/golden-fleece-gitops/fluent-bit@sha256:6b51c5856ac9ce61f3e518cd9457961af4ea53ae3e3351c6d18a05c25c2fff0e
         livenessProbe:
           failureThreshold: 3
           httpGet:

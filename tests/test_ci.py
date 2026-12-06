@@ -97,7 +97,7 @@ class TestWorkflowsNeverDeploy(unittest.TestCase):
     def test_triggers_are_the_planned_ones(self):
         validate, scan = triggers(load(WORKFLOWS / "validate.yml")), triggers(load(WORKFLOWS / "scan.yml"))
         self.assertEqual({"pull_request", "push"}, set(validate))
-        self.assertEqual(["image-updates"], validate["push"]["branches"])
+        self.assertEqual(["main", "image-updates"], validate["push"]["branches"])
         self.assertEqual({"schedule", "workflow_dispatch"}, set(scan))
 
 
@@ -112,7 +112,68 @@ class TestValidateRunsTheGuards(unittest.TestCase):
                 self.assertIn(command, self.commands)
 
     def test_the_planned_jobs_exist(self):
-        self.assertEqual({"commit-check", "repo-guards", "build", "policy", "digests", "images", "scan"}, set(self.doc["jobs"]))
+        self.assertEqual({"commit-check", "repo-guards", "build", "policy", "digests", "images", "scan", "grafana-native"}, set(self.doc["jobs"]))
+
+    def test_grafana_job_requires_native_budget_and_scans_without_a_waiver(self):
+        job = self.doc["jobs"]["grafana-native"]
+        self.assertEqual("ubuntu-latest", job["runs-on"])
+        self.assertNotIn("needs", job)
+        commands = "\n".join(step.get("run", "") for step in job["steps"])
+        for required in ("x86_64", "prepare.py amd64", "--target evidence", "--list-all-pkgs", "--ignorefile /dev/null",
+                         "--scanners vuln,secret", "--severity HIGH,CRITICAL", "--exit-code 1", "check-grafana-scan.py", "check-grafana-runtime.py"):
+            self.assertIn(required, commands)
+        for forbidden in ("--push", "--ignore-unfixed", "continue-on-error", "--skip-db-update"):
+            self.assertNotIn(forbidden, str(job))
+
+    def test_grafana_scanner_uses_the_directory_owner_and_socket_group(self):
+        steps = self.doc["jobs"]["grafana-native"]["steps"]
+        scan = next(step["run"] for step in steps if step.get("name", "").startswith("Scan the exact image"))
+        for required in ('--user "$(id -u):$(id -g)"', '--group-add "$(stat -c %g /var/run/docker.sock)"',
+                         '--cap-drop ALL', '--security-opt no-new-privileges'):
+            self.assertIn(required, scan)
+        self.assertNotIn("chmod 777", scan)
+        self.assertNotIn("--privileged", scan)
+
+    def test_image_scans_cover_both_platforms_with_the_reviewed_engine(self):
+        for name in ("validate.yml", "scan.yml"):
+            scan = load(WORKFLOWS / name)["jobs"]["scan"]
+            self.assertEqual(["linux/amd64", "linux/arm64"], scan["strategy"]["matrix"]["platform"])
+            step, = scan["steps"]
+            self.assertEqual("${{ matrix.platform }}", step["env"]["TRIVY_PLATFORM"])
+            self.assertEqual("v0.77.0", step["with"]["version"])
+            self.assertEqual("vuln,secret", step["with"]["scanners"])
+
+    def test_native_grafana_job_tests_the_actual_published_pin(self):
+        steps = self.doc["jobs"]["grafana-native"]["steps"]
+        published, = [s for s in steps if s.get("name", "").startswith("Test the published Grafana")]
+        self.assertNotIn("if", published)
+        self.assertIn("overlays/mac/grafana/kustomization.yaml", published["run"])
+        self.assertIn('docker pull --platform linux/amd64 "$published_grafana"', published["run"])
+        self.assertIn('check-grafana-runtime.py "$published_grafana"', published["run"])
+
+    def test_grafana_cache_uses_only_exact_build_inputs_and_keeps_checks_fresh(self):
+        steps = self.doc["jobs"]["grafana-native"]["steps"]
+        restore, = [s for s in steps if "actions/cache/restore@" in s.get("uses", "")]
+        save, = [s for s in steps if "actions/cache/save@" in s.get("uses", "")]
+        self.assertNotIn("restore-keys", restore["with"])
+        for source in ("images/grafana/**", "scripts/cache-grafana-image.py", ".github/workflows/validate.yml"):
+            self.assertIn(source, restore["with"]["key"])
+        self.assertEqual(restore["with"]["path"], save["with"]["path"])
+        self.assertNotIn("trivy", restore["with"]["path"])
+        self.assertNotIn("runtime", restore["with"]["path"])
+        self.assertIn("cacheable == 'true'", save["if"])
+        for step in steps:
+            if step.get("name", "").startswith(("Scan the exact", "Real Loki", "Test the published")):
+                self.assertNotIn("if", step)
+        cold, = [s for s in steps if s.get("name") == "Prepare pinned source and build the candidate locally"]
+        warm, = [s for s in steps if s.get("name") == "Load the matching cached image and inventories"]
+        self.assertIn("cache-hit != 'true'", cold["if"])
+        self.assertIn("cache-hit == 'true'", warm["if"])
+        self.assertGreater(steps.index(save), steps.index(next(s for s in steps if s.get("name", "").startswith("Test the published"))))
+
+    def test_grafana_cache_rejects_invalid_budget_and_changed_inventory(self):
+        result = subprocess.run(["python3", str(ROOT / "scripts/cache-grafana-image.py"), "--self-test"], capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
     def test_each_guard_the_workflow_runs_fails_on_its_bad_fixture(self):
         # The workflow would be green on anything if a guard could not fail, so prove each one can.
@@ -188,6 +249,29 @@ class TestListImages(unittest.TestCase):
         shutil.rmtree(self.work / "overlays")
         self.assertEqual(2, self.list_images().returncode)
 
+    def write_probe(self, text):
+        promotion = self.work / "promotion"
+        promotion.mkdir(exist_ok=True)
+        (promotion / "probe-image.txt").write_text(text, encoding="utf-8")
+        (promotion / "third-party-images.txt").write_text("docker.io/example/probe\n", encoding="utf-8")
+
+    def test_the_recorded_probe_is_in_both_scan_output_formats(self):
+        probe = "docker.io/example/probe@" + REAL_DIGEST
+        self.write_probe(probe + "\n")
+        self.assertIn(probe, self.list_images().stdout.split())
+        self.assertIn(probe, json.loads(self.list_images("--json").stdout))
+
+    def test_the_probe_cannot_be_unpinned_a_placeholder_or_outside_the_allow_list(self):
+        for pin in ("docker.io/example/probe:latest", "docker.io/example/probe@" + PLACEHOLDER_DIGEST,
+                    "docker.io/other/probe@" + REAL_DIGEST, "", "docker.io/example/probe@sha256:bad"):
+            with self.subTest(pin=pin):
+                self.write_probe(pin + "\n")
+                self.assertEqual(1, self.list_images().returncode)
+
+    def test_multiple_probe_pins_cannot_silently_drop_an_image_from_scanning(self):
+        self.write_probe(("docker.io/example/probe@" + REAL_DIGEST + "\n") * 2)
+        self.assertEqual(1, self.list_images().returncode)
+
 
 class TestScanJobsNeverSkipSilently(unittest.TestCase):
     def test_an_empty_image_list_fails_the_images_job_and_no_scan_job_is_skipped(self):
@@ -232,10 +316,12 @@ class TestOtherFiles(unittest.TestCase):
         for word in ("digest", "allow-list", "secret", "scan"):
             self.assertIn(word, text)
 
-    def test_scan_results_skeleton_marks_every_scan_pending_never_passed(self):
+    def test_unrun_scan_rows_cannot_claim_a_pass(self):
         text = (ROOT / "evidence" / "scan-results.md").read_text(encoding="utf-8")
         self.assertIn("pending scan", text)
-        self.assertNotRegex(text.lower(), r"\bpassed\b")
+        for line in text.splitlines():
+            if line.startswith("|") and "TBD" in line:
+                self.assertNotRegex(line.lower(), r"\bpass(?:ed)?\b")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,28 @@
+executed on Mac (2026-12-06)
+baseline commit: 3b842eeaf9e48b4ce9bb1c286f8260798e5d90dc
+image: sha256:8a2ffe5e62bd745b2ef765d678073b870aab94ca25f9ac1b870b61fe418caed0
+scope: local ARM64 Grafana login configuration; no cluster or deployment verification
+
+The original manifest hid the login form while keeping password authentication and initial administrator creation enabled.
+Original anonymous administrator-settings request: HTTP 403.
+Original request using default administrator credentials: HTTP 200.
+
+Fixed settings:
+GF_AUTH_BASIC_ENABLED=false
+GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION=true
+
+Fixed anonymous health/database check: HTTP 200.
+Fixed anonymous frontend settings and supplied dashboard: HTTP 200.
+Fixed administrator-settings requests, anonymous and default credentials: HTTP 403.
+Fixed password-login POST: HTTP 400, auth.client.notConfigured (form client disabled).
+Fixed anonymous dashboard-write attempt: HTTP 403.
+Dashboard metadata: canEdit=false, canSave=false.
+
+Same deployment UID/GID 472, read-only root, dropped capabilities, no-new-privileges, CPU 500m and memory 256Mi.
+Fixture network internal; HTTP requests came from a non-root Alpine client inside that network.
+Regression test failed on original settings and passed after the fix.
+Separate negative cases caught re-enabled basic authentication and initial administrator creation.
+Repository run-tests.sh checks: exit 0 in the patched disposable checkout.
+Pinned Kustomize reproduced the Grafana golden render.
+
+The slim image still lacks the Loki datasource plugin. Plugin restoration, AMD64 full runtime, Loki queries and cluster checks remain pending.

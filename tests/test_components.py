@@ -125,6 +125,10 @@ class TestGrafana(unittest.TestCase):
         self.assertEqual("Viewer", self.env["GF_AUTH_ANONYMOUS_ORG_ROLE"])
         self.assertEqual("true", self.env["GF_AUTH_DISABLE_LOGIN_FORM"])
 
+    def test_password_auth_and_initial_admin_creation_are_disabled(self):
+        self.assertEqual("false", self.env.get("GF_AUTH_BASIC_ENABLED"))
+        self.assertEqual("true", self.env.get("GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION"))
+
     def test_pod_is_labelled_for_the_network_policies_and_has_one_replica(self):
         self.assertEqual(1, self.deployment["spec"]["replicas"])
         self.assertEqual("grafana", self.deployment["spec"]["template"]["metadata"]["labels"][NAME])

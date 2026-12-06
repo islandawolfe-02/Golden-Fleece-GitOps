@@ -5,7 +5,7 @@ name: validate
 on:
   pull_request:
   push:
-    branches: [image-updates]   # the Image Updater write-back branch is checked too, before anyone opens the PR
+    branches: [main, image-updates]   # main seeds a cache future PRs can read; proposal branches are checked too
 
 # Read-only token for every job (no job widens it). Why: a compromised step then cannot change the repo.
 permissions:
@@ -125,10 +125,115 @@ jobs:
       fail-fast: false
       matrix:
         image: ${{ fromJSON(needs.images.outputs.list) }}
+        platform: [linux/amd64, linux/arm64]
     steps:
-      - name: Trivy scan of ${{ matrix.image }}
+      - name: Trivy scan of ${{ matrix.image }} on ${{ matrix.platform }}
+        env:
+          TRIVY_PLATFORM: ${{ matrix.platform }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ matrix.image }}
+          version: v0.77.0
+          scanners: vuln,secret
           severity: HIGH,CRITICAL
           exit-code: "1"        # a HIGH or CRITICAL finding fails the check; a waiver is a written, dated owner decision
+
+  grafana-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GFQ_GRAFANA_IMAGE: gfq-ci/grafana:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require native AMD64 and check the helpers
+        run: |
+          set -e
+          test "$(docker info --format '{{.Architecture}}')" = x86_64
+          python3 images/grafana/prepare.py --self-test
+          python3 scripts/check-grafana-scan.py --self-test
+          python3 scripts/check-grafana-runtime.py --self-test
+          python3 scripts/cache-grafana-image.py --self-test
+      - name: Restore the exact Grafana build cache
+        id: grafana-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            .git/local-docs/grafana-ci-cache/grafana.tar.gz
+            .git/local-docs/grafana-ci-cache/image-id.txt
+            .git/local-docs/grafana-ci-cache/core-build-info.txt
+            .git/local-docs/grafana-ci-cache/plugin-build-info.txt
+            .git/local-docs/grafana-ci-cache/binary-hashes.txt
+            .git/local-docs/grafana-ci-cache/checksums.json
+          key: grafana-image-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('images/grafana/**', 'scripts/cache-grafana-image.py', '.github/workflows/validate.yml') }}
+      - name: Load the matching cached image and inventories
+        if: steps.grafana-cache.outputs.cache-hit == 'true'
+        run: python3 scripts/cache-grafana-image.py load
+      - name: Prepare pinned source and build the candidate locally
+        if: steps.grafana-cache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          python3 images/grafana/prepare.py amd64
+          docker buildx build --platform linux/amd64 --load --provenance=false --sbom=false \
+            --progress=plain -t "$GFQ_GRAFANA_IMAGE" \
+            -f images/grafana/Containerfile .git/local-docs/grafana-build/amd64
+          docker buildx build --platform linux/amd64 --target evidence --progress=plain \
+            --output type=local,dest=.git/local-docs/grafana-evidence \
+            -f images/grafana/Containerfile .git/local-docs/grafana-build/amd64
+      - name: Package the completed image within the free cache budget
+        id: package-cache
+        if: steps.grafana-cache.outputs.cache-hit != 'true'
+        run: python3 scripts/cache-grafana-image.py pack
+      - name: Scan the exact image with full Go inventories and a fresh database
+        run: |
+          set -e
+          mkdir -p .git/local-docs/grafana-trivy .git/local-docs/grafana-reports
+          scan_exit=0
+          # Dropped capabilities make root unable to write runner-owned directories; use their owner and the socket group.
+          docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" \
+            --mount type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock \
+            --mount "type=bind,src=$PWD/.git/local-docs/grafana-trivy,dst=/cache" \
+            --mount "type=bind,src=$PWD/.git/local-docs/grafana-reports,dst=/reports" \
+            docker.io/aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --cache-dir /cache --image-src docker --platform linux/amd64 \
+            --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --ignorefile /dev/null \
+            --list-all-pkgs --format json --output /reports/grafana.json "$GFQ_GRAFANA_IMAGE" || scan_exit=$?
+          python3 scripts/check-grafana-scan.py "$GFQ_GRAFANA_IMAGE" \
+            .git/local-docs/grafana-reports/grafana.json .git/local-docs/grafana-evidence .git/local-docs/grafana-trivy/db/metadata.json
+          test "$scan_exit" -eq 0
+      - name: Real Loki queries and Viewer controls at native deployment limits
+        run: python3 scripts/check-grafana-runtime.py "$GFQ_GRAFANA_IMAGE"
+      - name: Test the published Grafana image at native deployment limits
+        run: |
+          set -e
+          published_grafana="$(python3 -c 'import yaml; entry, = yaml.safe_load(open("overlays/mac/grafana/kustomization.yaml"))["images"]; print(entry["name"] + "@" + entry["digest"])')"
+          docker pull --platform linux/amd64 "$published_grafana"
+          python3 scripts/check-grafana-runtime.py "$published_grafana"
+      - name: Save the verified Grafana build cache
+        if: steps.grafana-cache.outputs.cache-hit != 'true' && steps.package-cache.outputs.cacheable == 'true'
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            .git/local-docs/grafana-ci-cache/grafana.tar.gz
+            .git/local-docs/grafana-ci-cache/image-id.txt
+            .git/local-docs/grafana-ci-cache/core-build-info.txt
+            .git/local-docs/grafana-ci-cache/plugin-build-info.txt
+            .git/local-docs/grafana-ci-cache/binary-hashes.txt
+            .git/local-docs/grafana-ci-cache/checksums.json
+          key: ${{ steps.grafana-cache.outputs.cache-primary-key }}
+      - name: Show runtime diagnostics
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for directory in sorted(Path(".git/local-docs").glob("grafana-runtime-*")):
+              for path in sorted(directory.rglob("*.log")):
+                  if path.name.endswith(("-server-log.log", "-cleanup-log.log")):
+                      print(path.name)
+                      print("\n".join(path.read_text().splitlines()[-80:]))
+              summary = directory / "summary.json"
+              if summary.is_file():
+                  print(summary.read_text())
+          PY

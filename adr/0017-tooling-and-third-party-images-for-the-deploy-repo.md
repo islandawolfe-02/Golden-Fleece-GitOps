@@ -36,3 +36,11 @@ Option 1.
 - If PyYAML or the binaries cannot be downloaded on the work laptop, the render-based checks are `pending (CI or Mac)`, never "passed".
 - Cost to reverse: moderate (rules rewritten in another language), which is why this is an ADR.
 - The owner accepted it on 2026-11-29 together with the GitOps plan.
+
+## Local derived-image trials (2026-12-06)
+
+The owner approved local patched builds and scans before any publishing or deployment. Current upstream NGINX and Image Updater images failed the HIGH/CRITICAL gate; local recipes under `images/` update only five vulnerable Alpine packages and assert unchanged application executables.
+
+Both architectures passed the local controls recorded in `evidence/mac/2026-12-06-patched-platform-images.txt`. This records the local trials, not approval to publish or adopt replacement images. Maintaining and publishing derived images adds project ownership of their rebuilds and scans; those release steps and any deployment pin changes remain pending. The existing severity gate stays unchanged.
+
+The local trial also includes Fluent Bit 5.2.1 rebuilt from a pinned release commit on Alpine, with only the shipper features used here and patched shared crypto/compression libraries. Its source archive, build tools and runtime packages are pinned; a small CMake adaptation links Alpine's FTS library to ChunkIO. Both architectures passed scans and eight upstream/candidate runtime scenarios at the existing shipper resource limits (`evidence/mac/2026-12-06-minimal-fluent-bit.txt`). This extends the local trial record; publication, registry pin changes and cluster verification remain pending.
