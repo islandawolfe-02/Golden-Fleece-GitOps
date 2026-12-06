@@ -164,7 +164,9 @@ jobs:
           set -e
           mkdir -p .git/local-docs/grafana-trivy .git/local-docs/grafana-reports
           scan_exit=0
+          # Dropped capabilities make root unable to write runner-owned directories; use their owner and the socket group.
           docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" \
             --mount type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock \
             --mount "type=bind,src=$PWD/.git/local-docs/grafana-trivy,dst=/cache" \
             --mount "type=bind,src=$PWD/.git/local-docs/grafana-reports,dst=/reports" \
