@@ -211,6 +211,10 @@ spec:
           value: Viewer
         - name: GF_AUTH_DISABLE_LOGIN_FORM
           value: "true"
+        - name: GF_AUTH_BASIC_ENABLED
+          value: "false"
+        - name: GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION
+          value: "true"
         - name: GF_USERS_ALLOW_SIGN_UP
           value: "false"
         - name: GF_SERVER_HTTP_PORT

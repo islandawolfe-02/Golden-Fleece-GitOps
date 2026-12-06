@@ -42,6 +42,9 @@ spec:
             - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
             - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer}
             - {name: GF_AUTH_DISABLE_LOGIN_FORM, value: "true"}
+            # Hiding the form alone leaves password authentication and the default administrator active.
+            - {name: GF_AUTH_BASIC_ENABLED, value: "false"}
+            - {name: GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION, value: "true"}
             - {name: GF_USERS_ALLOW_SIGN_UP, value: "false"}
             - {name: GF_SERVER_HTTP_PORT, value: "3000"}  # the port the flows and the Service expect
             - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}  # no call home: the pod has no internet egress
