@@ -31,11 +31,12 @@ Native AMD64 recipe candidate: PASS, GitHub Actions run 47641331577, job 1460561
 CI candidate config: sha256:7209f40bb7cdb8a86450d926c8ca04c3a3381c2c900c8e895cb86c2b80b09f3f
 CI fresh image scan: HIGH=0; CRITICAL=0; secrets=0; complete expected core521/plugin196 Go inventories.
 Real Loki/dashboard/Viewer/startup/restart controls passed at 500m CPU and 256 MiB on native AMD64.
-The published AMD64 Grafana config differs from the recipe CI config; its own native runtime step remains pending.
+The published AMD64 image received its own native runtime check in run 47646719816, job 146073262263.
 
 Anonymous registry index/child/config check: PASS for all four packages, both architectures; no user credentials used.
 All eight anonymous config IDs and all four index hashes match the publication receipt.
-Hosted scans of the new overlay pins on both architectures: pending scan until the adoption PR run.
-Published Grafana native runtime at deployment limits: pending until the updated grafana-native job passes.
+Hosted scans of the adopted overlay pins: PASS, run 47646719816; all 12 image/platform scan jobs passed with Trivy 0.77.0.
+Published Grafana native runtime: PASS, run 47646719816; exact overlay index sha256:637972db4f50f0fe6759c24dc0a496eafb95dc68893a607f620fe71fa7ab29c3.
+Native AMD64 startup/restart, real Loki queries, signed plugin and Viewer/write/admin controls passed at 500m CPU / 256 MiB.
 Browser rendering, Kubernetes/Calico/PVC acceptance and live updater reconciliation/write-back remain pending.
 Fluent Bit bundled native C libraries and Grafana bundled frontend JavaScript are not comprehensively inventoried.

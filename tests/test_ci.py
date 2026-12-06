@@ -97,7 +97,7 @@ class TestWorkflowsNeverDeploy(unittest.TestCase):
     def test_triggers_are_the_planned_ones(self):
         validate, scan = triggers(load(WORKFLOWS / "validate.yml")), triggers(load(WORKFLOWS / "scan.yml"))
         self.assertEqual({"pull_request", "push"}, set(validate))
-        self.assertEqual(["image-updates"], validate["push"]["branches"])
+        self.assertEqual(["main", "image-updates"], validate["push"]["branches"])
         self.assertEqual({"schedule", "workflow_dispatch"}, set(scan))
 
 
@@ -150,6 +150,30 @@ class TestValidateRunsTheGuards(unittest.TestCase):
         self.assertIn("overlays/mac/grafana/kustomization.yaml", published["run"])
         self.assertIn('docker pull --platform linux/amd64 "$published_grafana"', published["run"])
         self.assertIn('check-grafana-runtime.py "$published_grafana"', published["run"])
+
+    def test_grafana_cache_uses_only_exact_build_inputs_and_keeps_checks_fresh(self):
+        steps = self.doc["jobs"]["grafana-native"]["steps"]
+        restore, = [s for s in steps if "actions/cache/restore@" in s.get("uses", "")]
+        save, = [s for s in steps if "actions/cache/save@" in s.get("uses", "")]
+        self.assertNotIn("restore-keys", restore["with"])
+        for source in ("images/grafana/**", "scripts/cache-grafana-image.py", ".github/workflows/validate.yml"):
+            self.assertIn(source, restore["with"]["key"])
+        self.assertEqual(restore["with"]["path"], save["with"]["path"])
+        self.assertNotIn("trivy", restore["with"]["path"])
+        self.assertNotIn("runtime", restore["with"]["path"])
+        self.assertIn("cacheable == 'true'", save["if"])
+        for step in steps:
+            if step.get("name", "").startswith(("Scan the exact", "Real Loki", "Test the published")):
+                self.assertNotIn("if", step)
+        cold, = [s for s in steps if s.get("name") == "Prepare pinned source and build the candidate locally"]
+        warm, = [s for s in steps if s.get("name") == "Load the matching cached image and inventories"]
+        self.assertIn("cache-hit != 'true'", cold["if"])
+        self.assertIn("cache-hit == 'true'", warm["if"])
+        self.assertGreater(steps.index(save), steps.index(next(s for s in steps if s.get("name", "").startswith("Test the published"))))
+
+    def test_grafana_cache_rejects_invalid_budget_and_changed_inventory(self):
+        result = subprocess.run(["python3", str(ROOT / "scripts/cache-grafana-image.py"), "--self-test"], capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
     def test_each_guard_the_workflow_runs_fails_on_its_bad_fixture(self):
         # The workflow would be green on anything if a guard could not fail, so prove each one can.

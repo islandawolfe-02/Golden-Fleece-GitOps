@@ -1,6 +1,6 @@
 # Patched platform images
 
-The NGINX 1.30.8 and Image Updater 1.5.1 recipes preserve their pinned upstream application binaries while updating vulnerable Alpine packages. Fluent Bit 5.2.1 is rebuilt from a pinned upstream source commit with the features used by the two log shippers. Both architectures are published under ghcr.io/islandawolfe-02/golden-fleece-gitops and proposed by index digest in overlays/mac. Published-image CI adoption and actual cluster acceptance remain pending.
+The NGINX 1.30.8 and Image Updater 1.5.1 recipes preserve their pinned upstream application binaries while updating vulnerable Alpine packages. Fluent Bit 5.2.1 is rebuilt from a pinned upstream source commit with the features used by the two log shippers. Both architectures are published under ghcr.io/islandawolfe-02/golden-fleece-gitops and proposed by index digest in overlays/mac. Published-image CI adoption passed in run 47646719816; actual cluster acceptance remains pending.
 
 The NGINX and Image Updater recipes restore the upstream runtime user and inherit the upstream entrypoint, command and environment. Those builds fail if the application executable changes during the package update.
 
@@ -73,6 +73,15 @@ The workflow's grafana-native job runs this build on native AMD64, scans its exa
 
 The native runtime check uses the real provisioning files and Loki configuration, 500m CPU, 256 MiB memory, non-root UID 472, a read-only filesystem, dropped capabilities and no published ports. It proves signed-plugin loading, both read-only dashboards, indexed log values through each panel query, an absent request ID returning no log lines, rejected writes/admin/password access, and re-provisioning after restart. Emulation is rejected because it does not measure the native deployment budget.
 
-[evidence/mac/2026-12-06-grafana-build-runtime.txt](../evidence/mac/2026-12-06-grafana-build-runtime.txt) records the completed local checks and remaining limits. Hosted native AMD64 at 256 MiB passed in run 47641331577 for the recipe-built candidate. The additional published-image step tests the exact overlay digest; that adoption result remains pending until the updated job passes. The short and broader dependency tests already passed on both the original and patched source; the CI build does not re-run those large source test suites. Workspace modules are bound to the source archive rather than a published module version. Bundled frontend JavaScript is not comprehensively inventoried. Browser rendering and Kubernetes/Calico/PVC verification remain pending.
+[evidence/mac/2026-12-06-grafana-build-runtime.txt](../evidence/mac/2026-12-06-grafana-build-runtime.txt) records the completed local checks and remaining limits. Hosted native AMD64 at 256 MiB passed in run 47641331577 for the recipe-built candidate. The additional published-image step passed the exact overlay digest on native AMD64 at 256 MiB in run 47646719816. The short and broader dependency tests already passed on both the original and patched source; the CI build does not re-run those large source test suites. Workspace modules are bound to the source archive rather than a published module version. Bundled frontend JavaScript is not comprehensively inventoried. Browser rendering and Kubernetes/Calico/PVC verification remain pending.
 
 Build caches can consume several GiB. Keep needed candidate images and receipts before removing unused cache with the local cleanup instructions. Any rebuild needs a new scan and runtime check; an earlier image's result does not clear a new build. No image publication or deployment pin change is performed by this job.
+
+
+## Native CI build cache
+
+The native Grafana job can reuse its completed AMD64 Docker image and build inventories. Its exact cache key includes the runner OS/architecture, every tracked images/grafana input, the cache helper and validate.yml. A changed recipe or dependency file causes a cold rebuild; no broad restore key is used. The first cache population still compiles the server. Validation also runs after a push to main, so a default-branch cache is populated for later PRs; caches created only within one PR are not accessible from sibling PRs.
+
+The cache contains a compressed image, its config ID, the two Go inventories and binary hashes. Checksums and the AMD64 config identity are verified before reuse. Trivy reports/databases and runtime results are never cached: the fresh full-inventory image scan and both native runtime checks run on every job.
+
+Each entry is capped at 1 GiB. Saving is skipped if the public cache-usage API is unavailable or the entry would take reported repository usage over 8 GiB, leaving headroom below GitHub's default 10 GiB free allowance. No paid runner, billing setting or cache quota is enabled or increased. GitHub may evict unused entries; a miss takes the normal cold build path. The cached path's speedup remains pending hosted cache population and a later exact cache hit.
