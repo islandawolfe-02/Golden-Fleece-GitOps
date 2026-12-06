@@ -125,6 +125,15 @@ class TestValidateRunsTheGuards(unittest.TestCase):
         for forbidden in ("--push", "--ignore-unfixed", "continue-on-error", "--skip-db-update"):
             self.assertNotIn(forbidden, str(job))
 
+    def test_grafana_scanner_uses_the_directory_owner_and_socket_group(self):
+        steps = self.doc["jobs"]["grafana-native"]["steps"]
+        scan = next(step["run"] for step in steps if step.get("name", "").startswith("Scan the exact image"))
+        for required in ('--user "$(id -u):$(id -g)"', '--group-add "$(stat -c %g /var/run/docker.sock)"',
+                         '--cap-drop ALL', '--security-opt no-new-privileges'):
+            self.assertIn(required, scan)
+        self.assertNotIn("chmod 777", scan)
+        self.assertNotIn("--privileged", scan)
+
     def test_each_guard_the_workflow_runs_fails_on_its_bad_fixture(self):
         # The workflow would be green on anything if a guard could not fail, so prove each one can.
         for script, fixture in GUARDS.items():
