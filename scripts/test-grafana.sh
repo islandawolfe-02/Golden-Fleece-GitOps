@@ -38,4 +38,8 @@ mkdir -p "$WORK/no-provisioning"
 expect_exit "a folder with no provisioning is caught" 1 python3 scripts/check_grafana.py "$WORK/no-provisioning"
 expect_exit "a missing folder exits 2" 2 python3 scripts/check_grafana.py "$WORK/nowhere"
 
+expect_exit "build context boundary checks" 0 python3 images/grafana/prepare.py --self-test
+expect_exit "scan identity and inventory checks" 0 python3 scripts/check-grafana-scan.py --self-test
+expect_exit "native runtime helper checks" 0 python3 scripts/check-grafana-runtime.py --self-test
+
 if [ "$failures" -eq 0 ]; then echo "PASS test-grafana"; else echo "FAIL test-grafana: $failures failure(s)"; exit 1; fi

@@ -48,4 +48,31 @@ For amd64, change both the platform and tag suffix. The runtime uses UID/GID 100
 
 Before deployment adoption, publish reviewed multi-platform images, verify the registry platform/config identities against the tested builds, update the image allow-list and deployment pins in a reviewed PR, and require its CI scans to pass. Live Image Updater reconciliation, GitHub write-back, TLS/SSH authentication and actual cluster behavior remain pending.
 
-Grafana's remaining dependency finding is unresolved. Hosted verification of published replacement images is also pending.
+## Build and check Grafana
+
+Grafana 13.3.2+gfq.1 uses the official distroless-slim filesystem with a rebuilt server. Its pinned source commit is b8e90ef2a99c8629339e7233a7a813456d87c075. The frozen dependency files upgrade OpenFGA to 1.23.0, with one upstream logger compatibility method (upstream commit 856bcd8b1120ba2044ca9365eda0aad6e30441fc). The Containerfile checks all four resulting file hashes before and after compilation. It uses a pinned Go 1.27.4 SDK, bounded dependency fetching and an offline compiler; no package manager enters the runtime.
+
+The official signed Loki datasource 13.2.6 is packaged separately because the slim parent omits it. It contains its own Go 1.27.3 backend and x/net 0.63.0. The preparation script verifies both archive checksums, the plugin file inventory and its backend checksum. Grafana itself must accept the cryptographic signature during the runtime test. Plugins live under /opt/grafana/plugins so the deployment's data emptyDir cannot hide them; automatic plugin downloads are disabled. Upstream license notices and frontend assets are inherited.
+
+Build inputs and receipts stay under .git/local-docs. The signed plugin manifest contains upstream CRLF bytes; keep it unchanged rather than normalizing a signed file to satisfy repository text guards.
+
+On the native architecture (use amd64 on an AMD64 host):
+
+```bash
+python3 images/grafana/prepare.py arm64
+docker buildx build --platform linux/arm64 --load --provenance=false --sbom=false \
+  --progress=plain -f images/grafana/Containerfile \
+  -t gfq-local/grafana:trial-arm64 .git/local-docs/grafana-build/arm64
+docker buildx build --platform linux/arm64 --target evidence \
+  --output type=local,dest=.git/local-docs/grafana-evidence \
+  -f images/grafana/Containerfile .git/local-docs/grafana-build/arm64
+python3 scripts/check-grafana-runtime.py gfq-local/grafana:trial-arm64
+```
+
+The workflow's grafana-native job runs this build on native AMD64, scans its exact config ID with pinned Trivy 0.77.0 and a fresh database, and compares every core/plugin Go dependency against independently exported build metadata. It also checks the installed binary hashes against the build output. An empty package report, missing binary inventory, HIGH/CRITICAL finding or secret fails the job. No waiver or ignore-unfixed flag is used. The other existing deployment-image scan jobs continue to check the current overlay pins.
+
+The native runtime check uses the real provisioning files and Loki configuration, 500m CPU, 256 MiB memory, non-root UID 472, a read-only filesystem, dropped capabilities and no published ports. It proves signed-plugin loading, both read-only dashboards, indexed log values through each panel query, an absent request ID returning no log lines, rejected writes/admin/password access, and re-provisioning after restart. Emulation is rejected because it does not measure the native deployment budget.
+
+[evidence/mac/2026-12-06-grafana-build-runtime.txt](../evidence/mac/2026-12-06-grafana-build-runtime.txt) records the completed local checks and remaining limits. Hosted native AMD64 at 256 MiB is pending until that job passes. The short and broader dependency tests already passed on both the original and patched source; the CI build does not re-run those large source test suites. Workspace modules are bound to the source archive rather than a published module version. Bundled frontend JavaScript is not comprehensively inventoried. Browser rendering and Kubernetes/Calico/PVC verification remain pending.
+
+Build caches can consume several GiB. Keep needed candidate images and receipts before removing unused cache with the local cleanup instructions. Any rebuild needs a new scan and runtime check; an earlier image's result does not clear a new build. No image publication or deployment pin change is performed by this job.

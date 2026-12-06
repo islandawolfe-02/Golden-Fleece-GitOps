@@ -132,3 +132,62 @@ jobs:
           image-ref: ${{ matrix.image }}
           severity: HIGH,CRITICAL
           exit-code: "1"        # a HIGH or CRITICAL finding fails the check; a waiver is a written, dated owner decision
+
+  grafana-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GFQ_GRAFANA_IMAGE: gfq-ci/grafana:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require native AMD64 and check the helpers
+        run: |
+          set -e
+          test "$(docker info --format '{{.Architecture}}')" = x86_64
+          python3 images/grafana/prepare.py --self-test
+          python3 scripts/check-grafana-scan.py --self-test
+          python3 scripts/check-grafana-runtime.py --self-test
+      - name: Prepare pinned source and build the candidate locally
+        run: |
+          set -e
+          python3 images/grafana/prepare.py amd64
+          docker buildx build --platform linux/amd64 --load --provenance=false --sbom=false \
+            --progress=plain -t "$GFQ_GRAFANA_IMAGE" \
+            -f images/grafana/Containerfile .git/local-docs/grafana-build/amd64
+          docker buildx build --platform linux/amd64 --target evidence --progress=plain \
+            --output type=local,dest=.git/local-docs/grafana-evidence \
+            -f images/grafana/Containerfile .git/local-docs/grafana-build/amd64
+      - name: Scan the exact image with full Go inventories and a fresh database
+        run: |
+          set -e
+          mkdir -p .git/local-docs/grafana-trivy .git/local-docs/grafana-reports
+          scan_exit=0
+          docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+            --mount type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock \
+            --mount "type=bind,src=$PWD/.git/local-docs/grafana-trivy,dst=/cache" \
+            --mount "type=bind,src=$PWD/.git/local-docs/grafana-reports,dst=/reports" \
+            docker.io/aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --cache-dir /cache --image-src docker --platform linux/amd64 \
+            --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --ignorefile /dev/null \
+            --list-all-pkgs --format json --output /reports/grafana.json "$GFQ_GRAFANA_IMAGE" || scan_exit=$?
+          python3 scripts/check-grafana-scan.py "$GFQ_GRAFANA_IMAGE" \
+            .git/local-docs/grafana-reports/grafana.json .git/local-docs/grafana-evidence .git/local-docs/grafana-trivy/db/metadata.json
+          test "$scan_exit" -eq 0
+      - name: Real Loki queries and Viewer controls at native deployment limits
+        run: python3 scripts/check-grafana-runtime.py "$GFQ_GRAFANA_IMAGE"
+      - name: Show runtime diagnostics
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for directory in sorted(Path(".git/local-docs").glob("grafana-runtime-*")):
+              for path in sorted(directory.rglob("*.log")):
+                  if path.name.endswith(("-server-log.log", "-cleanup-log.log")):
+                      print(path.name)
+                      print("\n".join(path.read_text().splitlines()[-80:]))
+              summary = directory / "summary.json"
+              if summary.is_file():
+                  print(summary.read_text())
+          PY
