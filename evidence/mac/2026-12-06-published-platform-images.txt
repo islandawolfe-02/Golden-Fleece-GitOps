@@ -1,0 +1,41 @@
+executed on Mac (2026-12-06)
+scope: reviewed local image publication and proposed overlay adoption; no cluster changes
+
+Eight exact local candidate configs were published without rebuilding or relabelling.
+Registry child/config and both-architecture index identities verified by the publisher.
+Fresh local Trivy 0.77.0 scans: HIGH=0; CRITICAL=0; secrets=0 for all eight configs.
+Package inventories: nginx 70/70; image-updater 305/305; fluent-bit 21/21; grafana 727/728.
+
+fluent-bit index: ghcr.io/islandawolfe-02/golden-fleece-gitops/fluent-bit@sha256:6b51c5856ac9ce61f3e518cd9457961af4ea53ae3e3351c6d18a05c25c2fff0e
+  arm64 manifest: sha256:7965e580379278d9bc41d99e42f7bc6d331beb99933a0b0497bddb7652c7acf7
+  arm64 config: sha256:8be0edbc57f1cdf1fc19d2fa973abfda9ba3542e9a91b0228bbdbb3866f1eddd
+  amd64 manifest: sha256:f94fee56ab92f63b13f45112c4a0c1d1833e59ad8ecc85ed14a2e915db430dc2
+  amd64 config: sha256:db8821beeb4b70d56dad7ee8e8974a9428e107d1b2c78165ea49ba39b8b80a19
+grafana index: ghcr.io/islandawolfe-02/golden-fleece-gitops/grafana@sha256:637972db4f50f0fe6759c24dc0a496eafb95dc68893a607f620fe71fa7ab29c3
+  arm64 manifest: sha256:51ab964e427e6c5efc2fde2790dd38cb2626c0ad968ed46d5c8859c840f976fa
+  arm64 config: sha256:ee95557734f2eda63048be27662a3225593148ffb99453c7a1f688a64cfc766e
+  amd64 manifest: sha256:c7afcfcb58575d8ea7a8d03ec82c807302c0f1920bf7bdb24116ee33b6c396cc
+  amd64 config: sha256:4da454c6cde9323fe8d394d39de77dc43065e4ae38a45d78e79d33bac883eb99
+image-updater index: ghcr.io/islandawolfe-02/golden-fleece-gitops/image-updater@sha256:0fc1b03503f34c284b3aada699820fa50c8c550b96d32a53e88f2ce7a1c4d9e0
+  arm64 manifest: sha256:e654124a5b5f18e9e0a6d5010772deef07fe8694a489c75797326e4b48b43855
+  arm64 config: sha256:5f3d3327852735e8c4cda5e9f692e78e6820c4f040d711286bec06eb230c2dd4
+  amd64 manifest: sha256:f7a9e08c42ae3afada8e66161a63c19f82c67388cf55968c5e4e542f4307d949
+  amd64 config: sha256:fc443cb1da76ccf4b5c58864a9e42d83b392fd717521b419e6939ade13f6e603
+nginx index: ghcr.io/islandawolfe-02/golden-fleece-gitops/nginx@sha256:8544259d978c1a7613b5a6074b40a27a123f40ac6b58a491fd418f4c07f2a67b
+  arm64 manifest: sha256:59d8f2ee1bb3e3e5b4ed5e23274d63dcbc9e9b12b898101a9ddd5e6072c26265
+  arm64 config: sha256:400bb7a66a2cc28d926e2df7a20dfb402c4428caf2d7154b7f065deb0ca07d4a
+  amd64 manifest: sha256:7d2639d4c79607a049e799031d3bbd188ed2cbde4680434babfa92ec0813e4e1
+  amd64 config: sha256:5a30348a70dba44747007a02af41eea122f765dbee60b3497d6e20ed752c76a9
+
+Native AMD64 recipe candidate: PASS, GitHub Actions run 47641331577, job 146056192324.
+CI candidate config: sha256:7209f40bb7cdb8a86450d926c8ca04c3a3381c2c900c8e895cb86c2b80b09f3f
+CI fresh image scan: HIGH=0; CRITICAL=0; secrets=0; complete expected core521/plugin196 Go inventories.
+Real Loki/dashboard/Viewer/startup/restart controls passed at 500m CPU and 256 MiB on native AMD64.
+The published AMD64 Grafana config differs from the recipe CI config; its own native runtime step remains pending.
+
+Anonymous registry index/child/config check: PASS for all four packages, both architectures; no user credentials used.
+All eight anonymous config IDs and all four index hashes match the publication receipt.
+Hosted scans of the new overlay pins on both architectures: pending scan until the adoption PR run.
+Published Grafana native runtime at deployment limits: pending until the updated grafana-native job passes.
+Browser rendering, Kubernetes/Calico/PVC acceptance and live updater reconciliation/write-back remain pending.
+Fluent Bit bundled native C libraries and Grafana bundled frontend JavaScript are not comprehensively inventoried.

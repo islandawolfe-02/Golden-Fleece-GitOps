@@ -134,6 +134,23 @@ class TestValidateRunsTheGuards(unittest.TestCase):
         self.assertNotIn("chmod 777", scan)
         self.assertNotIn("--privileged", scan)
 
+    def test_image_scans_cover_both_platforms_with_the_reviewed_engine(self):
+        for name in ("validate.yml", "scan.yml"):
+            scan = load(WORKFLOWS / name)["jobs"]["scan"]
+            self.assertEqual(["linux/amd64", "linux/arm64"], scan["strategy"]["matrix"]["platform"])
+            step, = scan["steps"]
+            self.assertEqual("${{ matrix.platform }}", step["env"]["TRIVY_PLATFORM"])
+            self.assertEqual("v0.77.0", step["with"]["version"])
+            self.assertEqual("vuln,secret", step["with"]["scanners"])
+
+    def test_native_grafana_job_tests_the_actual_published_pin(self):
+        steps = self.doc["jobs"]["grafana-native"]["steps"]
+        published, = [s for s in steps if s.get("name", "").startswith("Test the published Grafana")]
+        self.assertNotIn("if", published)
+        self.assertIn("overlays/mac/grafana/kustomization.yaml", published["run"])
+        self.assertIn('docker pull --platform linux/amd64 "$published_grafana"', published["run"])
+        self.assertIn('check-grafana-runtime.py "$published_grafana"', published["run"])
+
     def test_each_guard_the_workflow_runs_fails_on_its_bad_fixture(self):
         # The workflow would be green on anything if a guard could not fail, so prove each one can.
         for script, fixture in GUARDS.items():

@@ -4,8 +4,8 @@ kind: Kustomization
 namespace: gf-observability  # the base sets none, so one base can serve more than one installation
 resources:
   - ../../../base/grafana
-# Third-party index digests verified on the Mac, 2026-12-03; vulnerability scans remain pending.
+# Patched platform index digests published and identity-verified on 2026-12-06; CI adoption checks pending.
 # scripts/pin-first-digests.sh later fills any app release placeholder (plan 3.5).
 images:
-  - name: docker.io/grafana/grafana
-    digest: sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+  - name: ghcr.io/islandawolfe-02/golden-fleece-gitops/grafana
+    digest: sha256:637972db4f50f0fe6759c24dc0a496eafb95dc68893a607f620fe71fa7ab29c3

@@ -4,10 +4,10 @@ kind: Kustomization
 namespace: gf-egress  # the base sets none, so one base can serve more than one installation
 resources:
   - ../../../base/egress-gateway
-# Third-party index digests verified on the Mac, 2026-12-03; vulnerability scans remain pending.
+# Patched platform index digests published and identity-verified on 2026-12-06; CI adoption checks pending.
 # scripts/pin-first-digests.sh later fills any app release placeholder (plan 3.5).
 images:
-  - name: docker.io/nginx/nginx-unprivileged
-    digest: sha256:00dd7b9d89a7683b2681184cbaa9535aa98d93d3a138ddd9ad323a16f000e35c
-  - name: cr.fluentbit.io/fluent/fluent-bit
-    digest: sha256:8db4e4fc1009fd6dabac7e6a3366ad006ca0c3a140ea938db79044d52964943d
+  - name: ghcr.io/islandawolfe-02/golden-fleece-gitops/nginx
+    digest: sha256:8544259d978c1a7613b5a6074b40a27a123f40ac6b58a491fd418f4c07f2a67b
+  - name: ghcr.io/islandawolfe-02/golden-fleece-gitops/fluent-bit
+    digest: sha256:6b51c5856ac9ce61f3e518cd9457961af4ea53ae3e3351c6d18a05c25c2fff0e

@@ -9,9 +9,9 @@ resources:
   - controller-config.yaml
   - promotion-config.yaml
 images:
-  - name: argocd-image-updater-controller
-    newName: quay.io/argoprojlabs/argocd-image-updater
-    newTag: v1.5.1  # overlays/mac pins the multi-platform digest
+  - name: quay.io/argoprojlabs/argocd-image-updater
+    newName: ghcr.io/islandawolfe-02/golden-fleece-gitops/image-updater
+    newTag: 1.5.1-gfq.1-20261206  # overlays/mac pins the multi-platform digest
 patches:
   - patch: |-
       apiVersion: apps/v1

@@ -29,7 +29,9 @@ failed=0
 for file in "${overlay_files[@]}"; do
   dir=$(dirname "$file"); name=$(basename "$dir"); out=$(mktemp); schemas=$(mktemp -d)
   # The updater supplies its custom schema; the non-standalone fallback covers the CRD's recursive schema.
+  # Schema validation alone accepts tag-only images; enforce workload policy before blessing a render.
   if "$TOOLS/kustomize" build "$dir" > "$out" &&
+     python3 scripts/policy_check.py "$out" &&
      python3 scripts/crd-schemas.py "$out" "$schemas" &&
      "$TOOLS/kubeconform" -strict -summary \
        -schema-location "$schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \

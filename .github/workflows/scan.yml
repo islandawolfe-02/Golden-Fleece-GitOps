@@ -43,10 +43,15 @@ jobs:
       fail-fast: false
       matrix:
         image: ${{ fromJSON(needs.images.outputs.list) }}
+        platform: [linux/amd64, linux/arm64]
     steps:
-      - name: Trivy scan of ${{ matrix.image }}
+      - name: Trivy scan of ${{ matrix.image }} on ${{ matrix.platform }}
+        env:
+          TRIVY_PLATFORM: ${{ matrix.platform }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ matrix.image }}
+          version: v0.77.0
+          scanners: vuln,secret
           severity: HIGH,CRITICAL
           exit-code: "1"
