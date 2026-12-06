@@ -1,0 +1,32 @@
+# The prepared context contains only pinned source, frozen dependencies and the official signed Loki plugin.
+FROM --platform=$BUILDPLATFORM docker.io/library/golang@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS sources
+SHELL ["/bin/sh", "-euo", "pipefail", "-c"]
+ENV GOTOOLCHAIN=local CGO_ENABLED=0 GOMAXPROCS=2 GOMEMLIMIT=2GiB GOFLAGS=-p=2 GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
+WORKDIR /src
+COPY grafana-source.tar.gz /tmp/source.tar.gz
+RUN echo '842cad608ff0c33710bb4c8ef7f0c7c47d9cb9c88fa3ce9a4f7dc71eeb5f32a7  /tmp/source.tar.gz' | sha256sum -c - && tar -xzf /tmp/source.tar.gz -C /src --strip-components=1
+COPY dependencies/ /src/
+COPY logger-level.inc /logger-level.inc
+COPY patched-files.sha256 /patched-files.sha256
+COPY bounded-fetch.sh /bounded-fetch.sh
+# This is the upstream logger compatibility method, applied only to the expected original file.
+RUN echo '7962ecb94904d5a535f85b57ecae3933cf50aced6f83990d2b17365d86466416  pkg/services/authz/zanzana/logger/logger.go' | sha256sum -c - && cat /logger-level.inc >> pkg/services/authz/zanzana/logger/logger.go && sha256sum -c /patched-files.sha256 && mkdir -p /receipts /out
+
+FROM sources AS build
+ARG TARGETARCH
+RUN --mount=type=cache,id=gfq-grafana-module-cache,target=/go/pkg/mod --mount=type=cache,id=gfq-grafana-go-cache,target=/root/.cache/go-build /bin/sh /bounded-fetch.sh dependencies /receipts/packages.txt env GOOS=linux GOARCH="$TARGETARCH" go list -mod=readonly -deps -tags=oss ./pkg/cmd/grafana && go mod verify && sha256sum -c /patched-files.sha256
+# Dependencies are frozen before the offline compiler runs; no toolchain or module update is allowed here.
+RUN --network=none --mount=type=cache,id=gfq-grafana-module-cache,target=/go/pkg/mod --mount=type=cache,id=gfq-grafana-go-cache,target=/root/.cache/go-build GOOS=linux GOARCH="$TARGETARCH" go build -mod=readonly -buildvcs=false -trimpath -tags=oss -ldflags "-X main.version=13.3.2+gfq.1 -X main.commit=b8e90ef2a99c8629339e7233a7a813456d87c075 -X main.buildBranch=gfq-openfga-backport -X main.buildstamp=1795543051" -o /out/grafana ./pkg/cmd/grafana && go version -m /out/grafana > /out/core-build-info.txt && sha256sum -c /patched-files.sha256
+COPY plugin/ /plugin/
+RUN go version -m "/plugin/gpx_grafana-loki-datasource_linux_$TARGETARCH" > /out/plugin-build-info.txt && sha256sum /out/grafana "/plugin/gpx_grafana-loki-datasource_linux_$TARGETARCH" > /out/binary-hashes.txt
+
+FROM scratch AS evidence
+COPY --from=build /out/core-build-info.txt /out/plugin-build-info.txt /out/binary-hashes.txt /
+
+FROM docker.io/grafana/grafana@sha256:1725b68be6b62d7e81c8bee7829b26775b74126647c3d1b19029add4050cb8c5 AS runtime
+LABEL org.opencontainers.image.version="13.3.2+gfq.1" \
+      org.opencontainers.image.source="https://github.com/islandawolfe-02/Golden-Fleece-GitOps"
+COPY --from=build --chown=0:0 --chmod=0755 /out/grafana /usr/share/grafana/bin/grafana
+# The deployed /var/lib/grafana emptyDir must not hide the packaged datasource; keep signature verification enabled.
+ENV GF_PATHS_PLUGINS=/opt/grafana/plugins GF_PLUGINS_PREINSTALL_DISABLED=true
+COPY --chown=0:0 plugin/ /opt/grafana/plugins/loki/

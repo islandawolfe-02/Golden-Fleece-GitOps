@@ -1,0 +1,43 @@
+executed on Mac (2026-12-06)
+scope: local Grafana source, image and isolated real-Loki checks; no publication or deployment
+
+upstream Grafana version: 13.3.2
+source commit: b8e90ef2a99c8629339e7233a7a813456d87c075
+source archive SHA-256: 842cad608ff0c33710bb4c8ef7f0c7c47d9cb9c88fa3ce9a4f7dc71eeb5f32a7
+OpenFGA: 1.18.3 -> 1.23.0
+application Go source change: upstream logger Level method only
+baseline and patched scoped tests: 369 passing test events, 8 packages, 41 short-mode skips each
+baseline and patched broader tests: 2179 passing test events, 12 packages, zero skips each
+both-architecture binaries: static ELF, CGO disabled, Go 1.27.4, frozen module graph and source checks passed
+
+runtime parent index: docker.io/grafana/grafana@sha256:1725b68be6b62d7e81c8bee7829b26775b74126647c3d1b19029add4050cb8c5
+packaged Loki datasource: official signed 13.2.6
+plugin source commit: 1f717058817bc8f1e959135d08980ed31540fc77
+plugin backend: Go 1.27.3, x/net 0.63.0; 17 manifest-listed files per architecture
+
+scanned local arm64 image config: sha256:ee95557734f2eda63048be27662a3225593148ffb99453c7a1f688a64cfc766e
+scanned local amd64 image config: sha256:4da454c6cde9323fe8d394d39de77dc43065e4ae38a45d78e79d33bac883eb99
+scanner: Trivy 0.77.0, exact image identity and fresh database checked
+arm64 inventory: 727 total packages; complete expected core and plugin Go inventories; HIGH=0; CRITICAL=0; secrets=0
+amd64 inventory: 728 total packages; complete expected core and plugin Go inventories; HIGH=0; CRITICAL=0; secrets=0
+The original vulnerable OpenFGA binary was detected as a positive scanner control.
+
+native arm64 at 500m CPU / 256 MiB: PASS
+emulated amd64 at 512 MiB: functional PASS only; native deployment budget remains PENDING
+Both the original and patched amd64 server were OOM-killed at 256 MiB under emulation; this does not determine native AMD64 requirements.
+Do not increase the deployment memory limit on the strength of an emulated run.
+
+runtime controls: non-root, read-only root, dropped capabilities, no-new-privileges, isolated internal network, no published ports
+real repository Loki config: ready, three log streams actually indexed and queryable
+both provisioned dashboards: read-only Viewer context, signed Loki datasource accepted
+all four panel queries: actual matching log-frame values, including escaped quotes, backslash and Unicode
+negative control: absent request ID returned no log lines
+access controls: anonymous and default-credential admin requests rejected; dashboard writes rejected; form client disabled
+restart: all provisioning/query/access checks repeated successfully
+Restart re-provisions SQLite on temporary data; it does not prove retained persistent storage.
+
+Tracked recipe source reconstruction and helper/workflow self-tests: PASS
+Hosted cold build, fresh scan and native AMD64 runtime at 256 MiB: PENDING until grafana-native passes
+Every new build requires its own scan and runtime results; the local image results do not clear rebuilt CI images.
+Workspace modules are source-bound; bundled frontend JavaScript is not comprehensively inventoried.
+PENDING: browser rendering, actual Kubernetes/Calico/PVC behavior, reviewed publication and deployment pin adoption.

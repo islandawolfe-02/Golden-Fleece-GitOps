@@ -112,7 +112,18 @@ class TestValidateRunsTheGuards(unittest.TestCase):
                 self.assertIn(command, self.commands)
 
     def test_the_planned_jobs_exist(self):
-        self.assertEqual({"commit-check", "repo-guards", "build", "policy", "digests", "images", "scan"}, set(self.doc["jobs"]))
+        self.assertEqual({"commit-check", "repo-guards", "build", "policy", "digests", "images", "scan", "grafana-native"}, set(self.doc["jobs"]))
+
+    def test_grafana_job_requires_native_budget_and_scans_without_a_waiver(self):
+        job = self.doc["jobs"]["grafana-native"]
+        self.assertEqual("ubuntu-latest", job["runs-on"])
+        self.assertNotIn("needs", job)
+        commands = "\n".join(step.get("run", "") for step in job["steps"])
+        for required in ("x86_64", "prepare.py amd64", "--target evidence", "--list-all-pkgs", "--ignorefile /dev/null",
+                         "--scanners vuln,secret", "--severity HIGH,CRITICAL", "--exit-code 1", "check-grafana-scan.py", "check-grafana-runtime.py"):
+            self.assertIn(required, commands)
+        for forbidden in ("--push", "--ignore-unfixed", "continue-on-error", "--skip-db-update"):
+            self.assertNotIn(forbidden, str(job))
 
     def test_each_guard_the_workflow_runs_fails_on_its_bad_fixture(self):
         # The workflow would be green on anything if a guard could not fail, so prove each one can.
