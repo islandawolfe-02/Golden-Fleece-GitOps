@@ -164,6 +164,13 @@ class TestPinFirstDigests(unittest.TestCase):
     def setUp(self):
         self.work = make_copy()
         self.addCleanup(shutil.rmtree, self.work, True)
+        # Test the bootstrap state even after the real repository has been pinned.
+        for path in (self.work / "overlays").rglob("kustomization.yaml"):
+            document = yaml.safe_load(path.read_text())
+            for image in document.get("images", []):
+                if image["name"] in EXPECTED_ALLOWED:
+                    image["digest"] = PLACEHOLDER
+            path.write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8")
 
     def count_placeholders(self):
         return sum(p.read_text().count(PLACEHOLDER) for p in (self.work / "overlays").rglob("kustomization.yaml"))
@@ -195,6 +202,10 @@ class TestCheckNoPlaceholders(unittest.TestCase):
     def setUp(self):
         self.work = make_copy()
         self.addCleanup(shutil.rmtree, self.work, True)
+        path = self.work / "overlays/mac/hint/kustomization.yaml"
+        document = yaml.safe_load(path.read_text())
+        document["images"][0]["digest"] = PLACEHOLDER
+        path.write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8")
 
     def test_it_fails_while_a_placeholder_digest_is_present(self):
         result = run("check-no-placeholders.sh", self.work)
@@ -218,7 +229,7 @@ class TestCheckDigests(unittest.TestCase):
         self.work = make_copy()
         self.addCleanup(shutil.rmtree, self.work, True)
         for path in (self.work / "overlays").rglob("kustomization.yaml"):
-            path.write_text(path.read_text().replace(PLACEHOLDER, STUB_DIGEST), encoding="utf-8")
+            path.write_text(re.sub(r"sha256:[0-9a-f]{64}", STUB_DIGEST, path.read_text()), encoding="utf-8")
 
     def test_it_passes_when_every_digest_has_both_platforms(self):
         result = run("check-digests.sh", self.work)

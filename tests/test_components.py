@@ -39,6 +39,24 @@ def pod_spec(deployment):
     return deployment["spec"]["template"]["spec"]
 
 
+class TestReleasedImageUsers(unittest.TestCase):
+    def test_workload_users_match_released_runtime_images(self):
+        # Verified on both image architectures; a pod override must not replace the image's tested runtime user.
+        for component, uid in (("game-api", 1654), ("session-store", 1654), ("hint", 1654),
+                               ("model", 1000), ("collector", 10001), ("harbour", 10001)):
+            with self.subTest(component=component):
+                pod = pod_spec(only(component, "Deployment"))
+                context = pod["securityContext"]
+                self.assertEqual(uid, context["runAsUser"])
+                self.assertEqual(uid, context["runAsGroup"])
+                if component in ("session-store", "harbour"):
+                    self.assertEqual(uid, context["fsGroup"])
+                for container in pod.get("initContainers", []) + pod["containers"]:
+                    if container["name"] in (component, "migrate"):
+                        self.assertEqual(uid, container.get("securityContext", {}).get("runAsUser", uid))
+                        self.assertEqual(uid, container.get("securityContext", {}).get("runAsGroup", uid))
+
+
 class TestLoki(unittest.TestCase):
     def setUp(self):
         self.deployment = only("loki", "Deployment")

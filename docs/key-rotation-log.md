@@ -15,4 +15,4 @@ days, or at once on a leak.
 
 | Date | Key | Reason | Old key removed | New key added | Branches checked (leak only) | Done by |
 |---|---|---|---|---|---|---|
-| TBD | updater write key | first creation | n/a | TBD | n/a | owner |
+| 2026-12-07 | updater write key | first creation; rotate by 2027-03-07 | n/a | yes | n/a | islandawolfe-02 |

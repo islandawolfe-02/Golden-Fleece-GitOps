@@ -6,6 +6,7 @@ Each row is filled from a real run: command, exit, date and where it ran. Nothin
 | What | Command | Exit | Date | Where | Result |
 |---|---|---|---|---|---|
 | Trivy on every real pinned image digest | Trivy 0.77.0 via validate.yml, run 47646719816 | 0 | 2026-12-06 | GitHub CI, linux/amd64 and linux/arm64 | passed: all 12 image/platform scan jobs; six first-party placeholders still await releases |
+| Initial v0.1.0 application indexes in overlays/mac: game-api, session-store, hint, model, collector, harbour | Trivy 0.77.0 via validate.yml, run 47859188021 | 0 | 2026-12-07 | GitHub CI, linux/amd64 and linux/arm64 | passed: all 12 application image/platform scan jobs; full workflow acceptance remains pending |
 | Weekly Trivy on the digests on `main` | scan.yml | TBD | TBD | pending scan (needs network: CI) | pending scan |
 | Image Updater v1.5.1: `quay.io/argoprojlabs/argocd-image-updater@sha256:7f85ddf6089fe61be3b7e05f3d9d3aa9376076a884e83477d6249784e00305f9` | Trivy via validate.yml, run 47641331577 | 1 | 2026-12-06 | GitHub CI, linux/amd64 | failed: HIGH findings; superseded by the reviewed derived-image proposal |
 | nginx-unprivileged 1.30.8-alpine: `docker.io/nginx/nginx-unprivileged@sha256:00dd7b9d89a7683b2681184cbaa9535aa98d93d3a138ddd9ad323a16f000e35c` | Trivy via validate.yml, run 47641331577 | 1 | 2026-12-06 | GitHub CI, linux/amd64 | failed: HIGH findings; superseded by the reviewed derived-image proposal |

@@ -21,8 +21,7 @@ spec:
       automountServiceAccountToken: false  # no P5 pod talks to the Kubernetes API
       securityContext:
         runAsNonRoot: true
-        # TBD (blocked: services repo): the collector Containerfile does not exist yet. 10001 is a placeholder
-        # user id (a number, so runAsNonRoot can be checked); replace with the id the Containerfile sets.
+        # Matches the released collector image's numeric user.
         runAsUser: 10001
         runAsGroup: 10001
         seccompProfile:

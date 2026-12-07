@@ -21,9 +21,7 @@ spec:
       automountServiceAccountToken: false  # no P5 pod talks to the Kubernetes API
       securityContext:
         runAsNonRoot: true
-        # TBD (blocked: web repo, step 18): the harbour image user is not known here. 10001 is a placeholder number
-        # (so runAsNonRoot can be checked); replace with the numeric user of the pinned image. fsGroup lets that
-        # user read the TLS key file below.
+        # Matches the released Harbour image; fsGroup lets it read the mounted TLS key.
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
