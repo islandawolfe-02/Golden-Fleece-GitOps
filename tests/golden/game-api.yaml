@@ -57,7 +57,7 @@ spec:
           value: "1"
         - name: DOTNET_GCHeapHardLimit
           value: "0x6000000"
-        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/game-api@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/game-api@sha256:aeb9a82091be0b4f1b44128635c1e1d641a320282c936e31081592ddd89e589e
         livenessProbe:
           failureThreshold: 3
           httpGet:
@@ -96,9 +96,9 @@ spec:
         - mountPath: /tmp
           name: tmp
       securityContext:
-        runAsGroup: 10001
+        runAsGroup: 1654
         runAsNonRoot: true
-        runAsUser: 10001
+        runAsUser: 1654
         seccompProfile:
           type: RuntimeDefault
       volumes:

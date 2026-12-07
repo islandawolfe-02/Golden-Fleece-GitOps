@@ -23,12 +23,10 @@ spec:
       automountServiceAccountToken: false  # no P5 pod talks to the Kubernetes API
       securityContext:
         runAsNonRoot: true
-        # TBD (blocked: services repo): the session-store Containerfile does not exist yet. 10001 is a placeholder
-        # user id (a number, so runAsNonRoot can be checked); replace with the numeric APP_UID of the pinned image.
-        # fsGroup must equal it, or the new volume is not writable and SQLite fails.
-        runAsUser: 10001
-        runAsGroup: 10001
-        fsGroup: 10001  # makes the mounted volume writable by that group (the image's own /data is hidden by the mount)
+        # Matches the released .NET image; fsGroup gives both migration and app access to the mounted database.
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654  # makes the mounted volume writable by that group (the image's own /data is hidden by the mount)
         fsGroupChangePolicy: OnRootMismatch  # do not re-own the whole volume on every restart
         seccompProfile:
           type: RuntimeDefault
@@ -37,8 +35,7 @@ spec:
         # prints "No pending migrations" (criterion 3 evidence). Same image, env and volume as the app.
         - name: migrate
           image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store@sha256:0000000000000000000000000000000000000000000000000000000000000000
-          # Assumes the image ENTRYPOINT is `dotnet SessionStore.dll` (services plan section 7); TBD (blocked: services
-          # repo) until the Containerfile exists.
+          # The released image's ENTRYPOINT is `dotnet SessionStore.dll`.
           args: ["--migrate"]
           env:
             - {name: GAME_DB, value: /data/game.db}

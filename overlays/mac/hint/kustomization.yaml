@@ -4,9 +4,7 @@ kind: Kustomization
 namespace: gf-backend  # the base sets none, so one base can serve more than one installation
 resources:
   - ../../../base/hint
-# Bootstrap placeholder digests (sha256 followed by 64 zeros, plan 3.5): scripts/pin-first-digests.sh replaces the
-# six release images on the Mac; third-party digests are pinned by hand. TBD (blocked: network), pending scan.
-# Kustomize renders name@sha256:... from an entry with a digest and no tag (TBD verify: V list, step 17).
+# Application v0.1.0 index verified for amd64 and arm64; Kustomize renders name@sha256.
 images:
   - name: ghcr.io/islandawolfe-02/golden-fleece-quest-services/hint
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    digest: sha256:38e52e8d0c1a89a4d70da1be5f94c408c36532e9dc9313464de4376f02bb697a
