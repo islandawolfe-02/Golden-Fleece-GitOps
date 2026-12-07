@@ -19,6 +19,26 @@ concurrency:
 # Actions are pinned to verified release commits; release names stay beside each SHA.
 # scripts/check-action-shas-real.sh rejects any remaining all-zero placeholder.
 jobs:
+  # Branch protection requires this stable name; scan matrix names change with image digests.
+  validate:
+    needs: [commit-check, repo-guards, build, policy, digests, images, scan, grafana-native]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every validation job to succeed
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results = json.loads(os.environ["JOB_RESULTS"])
+          failed = {job: data["result"] for job, data in results.items() if data["result"] != "success"}
+          if failed:
+              raise SystemExit(f"Validation did not pass: {failed}")
+          print("PASS all validation jobs, including both-platform image scans")
+          PY
+
   commit-check:
     runs-on: ubuntu-latest
     timeout-minutes: 5

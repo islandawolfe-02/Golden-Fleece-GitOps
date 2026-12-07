@@ -112,7 +112,25 @@ class TestValidateRunsTheGuards(unittest.TestCase):
                 self.assertIn(command, self.commands)
 
     def test_the_planned_jobs_exist(self):
-        self.assertEqual({"commit-check", "repo-guards", "build", "policy", "digests", "images", "scan", "grafana-native"}, set(self.doc["jobs"]))
+        self.assertEqual({"validate", "commit-check", "repo-guards", "build", "policy", "digests", "images", "scan", "grafana-native"}, set(self.doc["jobs"]))
+
+    def test_required_validation_check_rejects_any_failed_cancelled_or_skipped_job(self):
+        jobs = self.doc["jobs"]
+        gate = jobs["validate"]
+        self.assertEqual(set(jobs) - {"validate"}, set(gate["needs"]))
+        self.assertEqual("${{ always() }}", gate["if"])
+        step, = gate["steps"]
+        self.assertEqual("${{ toJSON(needs) }}", step["env"]["JOB_RESULTS"])
+        successful = {name: {"result": "success"} for name in gate["needs"]}
+        cases = [(successful, 0)]
+        for name in successful:
+            for outcome in ("failure", "cancelled", "skipped"):
+                cases.append(({**successful, name: {"result": outcome}}, 1))
+        for results, expected in cases:
+            with self.subTest(results=results):
+                result = subprocess.run(["bash", "-e", "-c", step["run"]], capture_output=True, text=True,
+                                        env={**os.environ, "JOB_RESULTS": json.dumps(results)})
+                self.assertEqual(expected, result.returncode, result.stdout + result.stderr)
 
     def test_grafana_job_requires_native_budget_and_scans_without_a_waiver(self):
         job = self.doc["jobs"]["grafana-native"]
