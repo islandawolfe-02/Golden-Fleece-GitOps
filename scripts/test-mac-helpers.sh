@@ -26,11 +26,15 @@ cat > "$WORK/fake/kubectl" <<'FAKE'
 #!/usr/bin/env bash
 echo "$*" >> "$FAKE_LOG"
 case "$FAKE_MODE:$*" in
+  drain:*)
+    cat >/dev/null  # kubectl -i can consume the probe loop's remaining input
+    case "$*" in *netpol-probe-f*) echo PROBE-REACHED ;; *) echo PROBE-BLOCKED ;; esac
+    ;;
   silent:*) ;;
   allreach:*) echo PROBE-REACHED ;;
   right:*netpol-probe-f*) echo PROBE-REACHED ;;
   right:*netpol-probe-d*) echo PROBE-BLOCKED ;;
-  exec:*) PATH="$NC_PATH" /bin/sh -c "${@: -1}" ;;  # really runs the probe script, with a stub nc (or none)
+  exec:*) PROBE_ID="$2" PATH="$NC_PATH" /bin/sh -c "${@: -1}" ;;  # really runs the probe script, with stub tools
 esac
 FAKE
 chmod +x "$WORK/fake/kubectl"
@@ -39,6 +43,21 @@ for stub in refuse:1 broken:2; do
   mkdir -p "$WORK/nc-${stub%%:*}"; printf '#!/bin/sh\nexit %s\n' "${stub##*:}" > "$WORK/nc-${stub%%:*}/nc"; chmod +x "$WORK/nc-${stub%%:*}/nc"
 done
 mkdir -p "$WORK/nc-none"
+for directory in "$WORK"/nc-*; do
+  printf '#!/bin/sh\nexit 0\n' > "$directory/nslookup"
+  chmod +x "$directory/nslookup"
+done
+mkdir -p "$WORK/nc-dns-failure"
+cat > "$WORK/nc-dns-failure/nc" <<'NC'
+#!/bin/sh
+case "$PROBE_ID" in *-d*) exit 1 ;; *) exit 0 ;; esac
+NC
+cat > "$WORK/nc-dns-failure/nslookup" <<'DNS'
+#!/bin/sh
+case "$1" in 1.1.1.1) exit 1 ;; esac
+case "$PROBE_ID" in *-d3-*) exit 1 ;; *) exit 0 ;; esac
+DNS
+chmod +x "$WORK/nc-dns-failure/"*
 probe_exec() { env PATH="$WORK/fake:$PATH" FAKE_LOG="$WORK/kubectl.log" FAKE_MODE=exec NC_PATH="$WORK/$1" PROBE_IMAGE=example.invalid/probe@sha256:fake bash scripts/netpol-probe.sh; }
 probe() { env PATH="$WORK/fake:$PATH" FAKE_LOG="$WORK/kubectl.log" FAKE_MODE="$1" PROBE_IMAGE=example.invalid/probe@sha256:fake bash scripts/netpol-probe.sh; }
 
@@ -52,6 +71,14 @@ grep -q "0\.0\.0\.0" "$WORK/last.txt" && { echo "FAIL: dry-run mentions 0.0.0.0"
 expect_exit "a real run without PROBE_IMAGE is refused" 2 env -u PROBE_IMAGE PATH="$WORK/fake:$PATH" bash scripts/netpol-probe.sh
 expect_exit "a real run without kubectl is pending (needs the Mac), not a pass" 3 env PATH="/usr/bin:/bin" PROBE_IMAGE=x bash scripts/netpol-probe.sh
 expect_exit "a probe that sees F reached and D blocked passes" 0 probe right
+stray_call="$(grep -F 'run netpol-probe-d3-1 ' "$WORK/kubectl.log" | tail -1)"
+if [[ "$stray_call" == *'--labels= --restart=Never'* &&
+      "$stray_call" == *'nslookup session-store.gf-backend.svc.cluster.local '* &&
+      "$stray_call" == *'nc -z -w 3 session-store.gf-backend.svc.cluster.local 8080;'* ]]; then
+  echo "PASS: unlabelled caller preserves its empty labels and exact destination"
+else
+  echo "FAIL: unlabelled caller fields shifted"; failures=$((failures + 1))
+fi
 expect_exit "a probe where a denied flow is reached fails" 1 probe allreach
 expect_exit "a probe that prints nothing is an error, not a pass" 1 probe silent
 
@@ -68,6 +95,23 @@ calls="$(wc -l < "$WORK/kubectl.log")"
 : > "$WORK/kubectl.log"
 probe right > /dev/null 2>&1
 head -1 "$WORK/kubectl.log" | grep -q -- "-control" && echo "PASS: the control probe runs first" || { echo "FAIL: the first kubectl call is not the control probe"; failures=$((failures + 1)); }
+expect_exit "DNS failure on a denied flow is an error, never a passing deny" 1 probe_exec nc-dns-failure
+expect_text "the denied-flow DNS failure is reported" "netpol-probe-d3-1 session-store.gf-backend.svc.cluster.local:8080 expected deny, got error"
+if grep -qE '1\.1\.1\.1:[0-9]+ expected deny, got error' "$WORK/last.txt"; then
+  echo "FAIL: IP targets must not require reverse DNS"; failures=$((failures + 1))
+else
+  echo "PASS: IP targets do not require reverse DNS"
+fi
+
+: > "$WORK/kubectl.log"
+expect_exit "kubectl reading stdin still runs the full probe matrix" 0 probe drain
+planned_calls="$(python3 scripts/netpol_probe_plan.py | awk 'END { print NR + 1 }')"
+actual_calls="$(wc -l < "$WORK/kubectl.log" | tr -d ' ')"
+if [ "$actual_calls" -eq "$planned_calls" ]; then
+  echo "PASS: every planned probe plus the control ran ($actual_calls calls)"
+else
+  echo "FAIL: expected $planned_calls calls, saw $actual_calls"; failures=$((failures + 1))
+fi
 
 # --- capture-evidence.sh ---
 cap() { env CAPTURE_OS=Darwin CAPTURE_DATE=2026-01-02 EVIDENCE_DIR="$WORK/mac" bash scripts/capture-evidence.sh "$@"; }
