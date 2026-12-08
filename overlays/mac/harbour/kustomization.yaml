@@ -1,12 +1,14 @@
 # Mac overlay for harbour (plan 1.1): only the namespace and the image digests change per installation.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: gf-frontend  # the base sets none, so one base can serve more than one installation
+namespace: gf-frontend # the base sets none, so one base can serve more than one installation
 resources:
   - ../../../base/harbour
 # Application v0.1.0 and patched platform indexes verified for amd64 and arm64.
 images:
   - name: ghcr.io/islandawolfe-02/golden-fleece-quest-web/harbour
-    digest: sha256:2ddcf7160dd746763a00a7ec304d1f3758619af2d2d497bb0a2195eb089f4d1d
+    digest: sha256:c41eaa6492cc4124fa3c015932ae802c8134b9860820b0c1fb166d3b459ecab9
+    newName: ghcr.io/islandawolfe-02/golden-fleece-quest-web/harbour
+    newTag: release
   - name: ghcr.io/islandawolfe-02/golden-fleece-gitops/fluent-bit
     digest: sha256:6b51c5856ac9ce61f3e518cd9457961af4ea53ae3e3351c6d18a05c25c2fff0e
