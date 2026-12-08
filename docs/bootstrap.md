@@ -45,6 +45,9 @@ insecure set to the string "false". The latter enables SSH host-key verification
 against Argo CD's known-hosts ConfigMap. The controller's committed ConfigMap
 sets the owner's Git identity and commit-message template.
 
+The six explicitly configured images use `forceUpdate: true` because Argo CD can leave `status.summary.images`
+empty even for a healthy Application. This enables image discovery; writes still go to `image-updates` for review.
+
 ## Expected noise at first start
 
 - The egress gateway (`gf-egress`) looks up `model.gf-external` once, when NGINX starts. If the model Service does not

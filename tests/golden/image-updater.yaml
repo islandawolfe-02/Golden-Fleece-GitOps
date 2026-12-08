@@ -1415,6 +1415,7 @@ spec:
     namePattern: p5-collector
   commonUpdateSettings:
     allowTags: regexp:^release$
+    forceUpdate: true
     platforms:
     - linux/amd64
     - linux/arm64

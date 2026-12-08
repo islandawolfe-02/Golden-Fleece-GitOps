@@ -3,7 +3,7 @@
 
 Usage: check_promotion.py [repo-root]      (default: the repo this script is in)
 Rules: overlay-image-not-allowed, updater-image-not-allowed, updater-tag, updater-strategy, updater-branch,
-updater-write-back, updater-review, updater-application and updater-controller-config. The real ImageUpdater
+updater-write-back, updater-review, updater-image-discovery, updater-application and updater-controller-config. The real ImageUpdater
 resource must watch exactly the six release images, write only a proposal branch, and use the owner's identity.
 Exit 0 = clean, 1 = a rule failed (printed as FAIL rule=... ), 2 = a required file is missing.
 """
@@ -55,6 +55,8 @@ def check_updater_config(root, allowed):
     if not isinstance(git, dict):
         return ["FAIL rule=updater-config gitConfig must be a mapping"]
     problems = []
+    if settings.get("forceUpdate") is not True:
+        problems.append("FAIL rule=updater-image-discovery configured images must be considered without an Argo image summary")
     wanted_git = {"repository": "git@github.com:islandawolfe-02/Golden-Fleece-GitOps.git",
                   "branch": WANTED_BRANCH, "writeBackTarget": "kustomization"}
     for rule, actual, wanted in (
@@ -69,7 +71,7 @@ def check_updater_config(root, allowed):
         problems.append("FAIL rule=updater-review Git must write only the reviewed kustomization proposal; no automatic PR")
     for value, wanted_keys in (
             (spec, {"commonUpdateSettings", "writeBackConfig", "applicationRefs"}),
-            (settings, {"updateStrategy", "allowTags", "platforms"}),
+            (settings, {"updateStrategy", "forceUpdate", "allowTags", "platforms"}),
             (write_back, {"method", "gitConfig"})):
         if set(value) != wanted_keys:
             problems.append("FAIL rule=updater-config unexpected or missing configuration fields")
