@@ -1,0 +1,21 @@
+executed on Mac (2026-12-08)
+repo commit: 875aa86078d6d02201cfb71a32c499aca4992ce9
+scope: prepared dashboard changes; synthetic records in disposable local Grafana/Loki containers
+native platform: linux/arm64
+Grafana image id: sha256:ee95557734f2eda63048be27662a3225593148ffb99453c7a1f688a64cfc766e
+PASS repository check suite (exit 0)
+PASS pinned Kustomize render, workload policy and strict schema validation (exit 0)
+PASS supplied dashboard and provider checksums unchanged
+PASS six metric panels: request counts, p95 edge latency, traffic rate, p95 by hop and status counts
+PASS exact fixture counts and latency values through Grafana datasource frames before and after restart
+PASS malformed matching logs and unrelated request IDs do not inflate the filtered metrics
+PASS original log panels and anonymous Viewer/write/admin denial controls
+PASS native runtime under 500m CPU/256Mi and existing container restrictions
+PENDING browser rendering: browser-control host unavailable
+PENDING hosted amd64 CI and actual Minikube traffic after reviewed merge
+No cluster resources changed; test containers and networks removed.
+File SHA-256 values:
+109a196944f782c3543efd3f3d8a9dba34d5b2d091a592a1b6c9d7a2dfa7d5d9  base/grafana/dashboards/request-trace.json
+c4809c0a259b331f417f40a97985b20fcfa12ab2850135aaba20a550dbee00ff  scripts/check-grafana-runtime.py
+5e6b8a6de9ec6f8cf216a6a86eaabe829ce6bc1b47e7531d5214faeab9642f30  tests/golden/grafana.yaml
+ea8e40e2b50776e84883880bc4d3854410c0f0f5d240a2b77d18f205f92688b6  README.md
