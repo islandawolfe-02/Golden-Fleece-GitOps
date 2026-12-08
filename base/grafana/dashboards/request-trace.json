@@ -10,7 +10,7 @@
     "list": [
       {
         "name": "request_id",
-        "label": "Request ID",
+        "label": "Request ID (blank = all)",
         "type": "textbox",
         "query": "",
         "current": {
@@ -22,49 +22,412 @@
   },
   "panels": [
     {
-      "id": 1,
-      "type": "logs",
-      "title": "Edge (harbour): lines for the Request ID",
-      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 8},
-      "datasource": {"type": "loki", "uid": "academy-loki"},
+      "id": 4,
+      "type": "stat",
+      "title": "Edge HTTP requests",
+      "description": "Access-log entries in the selected time range, including static assets. Not unique players or sessions.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "academy-loki"
+      },
       "targets": [
         {
           "refId": "A",
-          "datasource": {"type": "loki", "uid": "academy-loki"},
+          "datasource": {
+            "type": "loki",
+            "uid": "academy-loki"
+          },
+          "expr": "sum(count_over_time({source=\"nginx\"} |= \"$request_id\" | json status=\"status\" | __error__=\"\" [$__range]))",
+          "legendFormat": "Edge requests",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Egress model requests",
+      "description": "Requests sent through the model egress gateway, as recorded in Loki.",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "academy-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "academy-loki"
+          },
+          "expr": "sum(count_over_time({source=\"egress\"} |= \"$request_id\" | json status=\"status\" | __error__=\"\" [$__range]))",
+          "legendFormat": "Model requests",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Edge response time · p95",
+      "description": "95th percentile of logged edge request_time in the selected range; includes upstream waiting and static assets.",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "academy-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "academy-loki"
+          },
+          "expr": "quantile_over_time(0.95, {source=\"nginx\"} |= \"$request_id\" | json request_time=\"request_time\" | unwrap request_time | __error__=\"\" [$__range]) by ()",
+          "legendFormat": "p95",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "HTTP traffic · requests/min",
+      "description": "Rolling one-minute rate. nginx is incoming edge traffic; egress is outgoing model traffic. The same hint can appear at both hops.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "academy-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "academy-loki"
+          },
+          "expr": "sum by (source) (rate({source=~\"nginx|egress\"} |= \"$request_id\" | json status=\"status\" | __error__=\"\" [1m])) * 60",
+          "legendFormat": "{{source}}",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqpm",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "No data",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Response time · p95 over 5 minutes",
+      "description": "Rolling five-minute latency from access logs. These hop latencies are not additive.",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "academy-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "academy-loki"
+          },
+          "expr": "quantile_over_time(0.95, {source=~\"nginx|egress\"} |= \"$request_id\" | json request_time=\"request_time\" | unwrap request_time | __error__=\"\" [5m]) by (source)",
+          "legendFormat": "{{source}}",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "No data",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "bargauge",
+      "title": "HTTP responses by hop and status",
+      "description": "Counts over the selected range. HTTP 4xx/5xx appear as separate status bars; absence of a bar is not an ingestion health check.",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "academy-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "academy-loki"
+          },
+          "expr": "sum by (source, status) (count_over_time({source=~\"nginx|egress\"} |= \"$request_id\" | json status=\"status\" | __error__=\"\" [$__range]))",
+          "legendFormat": "{{source}} · {{status}}",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "No data",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 1,
+      "type": "logs",
+      "title": "Edge (harbour): lines for the Request ID",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "academy-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "academy-loki"
+          },
           "expr": "{source=\"nginx\"} |= \"$request_id\""
         }
       ],
-      "options": {"showTime": true, "wrapLogMessage": true}
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true
+      }
     },
     {
       "id": 2,
       "type": "logs",
       "title": "Egress gateway: lines for the Request ID",
-      "gridPos": {"x": 0, "y": 8, "w": 24, "h": 8},
-      "datasource": {"type": "loki", "uid": "academy-loki"},
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "academy-loki"
+      },
       "targets": [
         {
           "refId": "A",
-          "datasource": {"type": "loki", "uid": "academy-loki"},
+          "datasource": {
+            "type": "loki",
+            "uid": "academy-loki"
+          },
           "expr": "{source=\"egress\"} |= \"$request_id\""
         }
       ],
-      "options": {"showTime": true, "wrapLogMessage": true}
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true
+      }
     },
     {
       "id": 3,
       "type": "logs",
       "title": "game-api action spans: records for the Request ID",
-      "gridPos": {"x": 0, "y": 16, "w": 24, "h": 8},
-      "datasource": {"type": "loki", "uid": "academy-loki"},
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "academy-loki"
+      },
       "targets": [
         {
           "refId": "A",
-          "datasource": {"type": "loki", "uid": "academy-loki"},
+          "datasource": {
+            "type": "loki",
+            "uid": "academy-loki"
+          },
           "expr": "{job=\"academy-w5-actions\"} |= \"$request_id\""
         }
       ],
-      "options": {"showTime": true, "wrapLogMessage": true}
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true
+      }
     }
+  ],
+  "description": "Traffic and latency from access logs indexed by Loki. Leave Request ID blank for all traffic, or enter an ID to trace one request. Missing data is not proof of zero traffic; check the selected time range and log delivery.",
+  "refresh": "30s",
+  "tags": [
+    "Golden Fleece",
+    "Loki"
   ]
 }

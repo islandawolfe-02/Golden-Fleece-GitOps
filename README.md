@@ -65,6 +65,15 @@ Open the game at `https://localhost:8443` (the mkcert certificate is trusted by 
 "always use HTTPS for this name"), and HSTS applies to the name `localhost` on every port, so the browser would upgrade
 `http://localhost:3000` to HTTPS and fail. An IP address is not covered by HSTS.
 
+Open `http://127.0.0.1:3000/d/p5-request-trace` for the Request trace dashboard. It shows edge and egress request
+totals, traffic per minute, p95 response times, HTTP-status bars and the original request logs. Leave Request ID
+blank for all traffic, or enter an ID to filter every panel. The time picker controls totals and status bars;
+traffic uses a rolling one-minute window and latency graphs use five minutes. Refresh is every 30 seconds.
+
+These charts measure access logs delivered to Loki, not unique players or pod CPU/memory. Edge requests include
+static assets, and an outgoing model request can also appear as part of an incoming hint request; do not add the
+two hops together. `No data` can mean an empty time range or missing log delivery, so it is not a health indicator.
+
 ## Evidence from the Mac
 
 Wrap each Mac command so its output is kept with a label and never overwritten:

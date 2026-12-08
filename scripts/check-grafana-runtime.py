@@ -3,6 +3,7 @@ import base64
 import datetime
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -47,8 +48,32 @@ def frame_lines(document):
 
 def require_record(document,expected):
     lines=frame_lines(document)
-    if not any(json.loads(line)==expected for line in lines):
-        raise RuntimeError("Actual Loki log record missing from Grafana frame values")
+    for line in lines:
+        try:record=json.loads(line)
+        except json.JSONDecodeError:continue
+        if record==expected:return
+    raise RuntimeError("Actual Loki log record missing from Grafana frame values")
+
+def metric_values(document):
+    row=document.get("results",{}).get("A")
+    if not isinstance(row,dict) or row.get("error") or row.get("status",200)!=200:
+        raise RuntimeError("Grafana metric query failed: "+repr(row))
+    latest=[]
+    for frame in row.get("frames") or []:
+        columns=frame.get("data",{}).get("values") or []
+        for index,field in enumerate(frame.get("schema",{}).get("fields") or []):
+            if field.get("type")!="number":continue
+            if index>=len(columns):raise RuntimeError("Missing metric frame column")
+            values=[v for v in columns[index] if v is not None]
+            if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) for v in values):
+                raise RuntimeError("Invalid numeric metric sample")
+            if values:latest.append(values[-1])
+    return sorted(latest)
+
+def require_metrics(document,expected):
+    actual=metric_values(document)
+    if len(actual)!=len(expected) or any(not math.isclose(a,b,rel_tol=1e-6,abs_tol=1e-9) for a,b in zip(actual,sorted(expected))):
+        raise RuntimeError("Wrong metric samples: expected "+repr(expected)+", got "+repr(actual))
 
 def native_platform(architecture, image):
     native={"aarch64":"arm64","arm64":"arm64","x86_64":"amd64","amd64":"amd64"}.get(architecture)
@@ -73,12 +98,25 @@ def self_test():
         try:require_record(bad,record)
         except RuntimeError:pass
         else:raise AssertionError("Missing/error/echo-only query accepted")
+    metric={"results":{"A":{"status":200,"frames":[{"schema":{"fields":[{"name":"Time","type":"time"},{"name":"Value","type":"number"}]},"data":{"values":[[1,2],[None,0.125]]}}]}}}
+    require_metrics(metric,[0.125])
+    assert metric_values({"results":{"A":{"status":200,"frames":[]}}})==[]
+    for bad in (echo,good,{}, {"results":{"A":{"status":500,"error":"failed"}}}):
+        try:require_metrics(bad,[0.125])
+        except RuntimeError:pass
+        else:raise AssertionError("Missing/error/echo-only metric accepted")
+    for value in (True,"0.125",float("nan"),float("inf"),99):
+        changed=json.loads(json.dumps(metric))
+        changed["results"]["A"]["frames"][0]["data"]["values"][1]=[value]
+        try:require_metrics(changed,[0.125])
+        except RuntimeError:pass
+        else:raise AssertionError("Invalid/wrong metric sample accepted")
     assert native_platform("aarch64", {"Os":"linux", "Architecture":"arm64"})=="arm64"
     for host,image in (("arm64",{"Os":"linux","Architecture":"amd64"}), ("unknown",{}), ("amd64",{"Os":"windows","Architecture":"amd64"})):
         try:native_platform(host,image)
         except RuntimeError:pass
         else:raise AssertionError("Emulated/unsupported platform accepted")
-    print("PASS Grafana runtime self-checks (HTTP, records, access fixtures and native platform)")
+    print("PASS Grafana runtime self-checks (HTTP, log/metric samples, access fixtures and native platform)")
 
 def main(image):
     repo=Path.cwd()
@@ -212,16 +250,23 @@ def main(image):
             host=name+":3000"
             marker="REQ-"+run_id+"-"+arch
             records={kind:{"requestId":marker,"message":MESSAGE,"kind":kind} for kind in ("nginx","egress","actions")}
+            records["nginx"].update(status=200,request_time=0.125)
+            records["egress"].update(status=502,request_time=0.25)
             now=time.time_ns()
             streams=[]
             for kind,record in records.items():
                 labels={"session":"local-grafana"}
                 labels.update({"job":"academy-w5-actions"} if kind=="actions" else {"source":kind})
-                streams.append({"stream":labels,"values":[[str(now),json.dumps(record,ensure_ascii=False)]]})
+                values=[[str(now),json.dumps(record,ensure_ascii=False)]]
+                if kind!="actions":
+                    # Noise proves JSON errors and other request IDs do not inflate the charts.
+                    values.extend([[str(now+1),marker+" invalid access record"],
+                                   [str(now+2),json.dumps(dict(record,requestId="unrelated-request",status=500,request_time=99))]])
+                streams.append({"stream":labels,"values":values})
             code,_=request(loki+":3100","/loki/api/v1/push",post={"streams":streams})
             if code!=204:raise RuntimeError("Actual Loki rejected log records")
             start,end=str(now-60_000_000_000),str(now+180_000_000_000)
-            query=urllib.parse.urlencode({"query":'{session="local-grafana"} |= "'+marker+'"',"start":start,"end":end})
+            query=urllib.parse.urlencode({"query":'{session="local-grafana"} |= "'+marker+'" | json | __error__=""',"start":start,"end":end})
             deadline=time.monotonic()+30
             while True:
                 code,body=request(loki+":3100","/loki/api/v1/query_range?"+query)
@@ -246,14 +291,19 @@ def main(image):
                         raise RuntimeError("Provisioned read-only dashboard unavailable")
                     for panel in dashboard["panels"]:
                         for target in panel.get("targets",[]):
-                            expression=target["expr"].replace("$request_id",marker)
+                            expression=target["expr"].replace("$request_id",marker).replace("$__range","4m")
                             payload={"from":str(now//1_000_000-60000),"to":str(now//1_000_000+180000),
                                      "queries":[{"refId":"A","datasource":{"type":"loki","uid":UID},"expr":expression,
-                                                 "queryType":"range","direction":"backward","maxLines":100,"intervalMs":1000,"maxDataPoints":1000}]}
+                                                 "queryType":target.get("queryType","range"),"direction":"backward","maxLines":100,"intervalMs":1000,"maxDataPoints":1000}]}
                             code,body=request(host,"/api/ds/query",post=payload)
                             if code!=200:raise RuntimeError("Anonymous Grafana datasource query rejected")
-                            kind="actions" if 'job="academy-w5-actions"' in expression else ("egress" if 'source="egress"' in expression else "nginx")
-                            require_record(json.loads(body),records[kind])
+                            if panel["type"]=="logs":
+                                kind="actions" if 'job="academy-w5-actions"' in expression else ("egress" if 'source="egress"' in expression else "nginx")
+                                require_record(json.loads(body),records[kind])
+                            else:
+                                if uid!="p5-request-trace":raise RuntimeError("Review new metric dashboard fixtures")
+                                expected={4:[1],5:[1],6:[0.125],7:[1,1],8:[0.125,0.25],9:[1,1]}
+                                require_metrics(json.loads(body),expected[panel["id"]])
                 absent={"from":str(now//1_000_000-60000),"to":str(now//1_000_000+180000),
                         "queries":[{"refId":"A","datasource":{"type":"loki","uid":UID},"expr":'{source="nginx"} |= "missing-'+marker+'"',"queryType":"range","maxLines":100}]}
                 code,body=request(host,"/api/ds/query",post=absent)
@@ -267,7 +317,7 @@ def main(image):
                 auth_logs=call(["docker","logs",name],"auth-log-"+arch).stdout
                 login_lines=[line for line in auth_logs.splitlines() if "method=POST" in line and "path=/login " in line]
                 if not login_lines or "auth.client.notConfigured" not in login_lines[-1]:raise RuntimeError("Password login rejection was not the disabled form client")
-                print("PASS "+arch+" "+phase+": signed plugin, SQLite/Viewer dashboards, real Loki queries, absent-ID and write/admin controls; memory="+memory_arg,flush=True)
+                print("PASS "+arch+" "+phase+": signed plugin, SQLite/Viewer dashboards, real Loki log/metric queries, absent-ID and write/admin controls; memory="+memory_arg,flush=True)
             state=json.loads(call(["docker","inspect",name],"final-state-"+arch).stdout)[0]
             if state["State"].get("OOMKilled") or not state["State"]["Running"]:raise RuntimeError("Grafana failed under deployment limits")
             if state["HostConfig"]["Memory"]!=memory or state["HostConfig"]["NanoCpus"]!=500000000 or not state["HostConfig"]["ReadonlyRootfs"]:
