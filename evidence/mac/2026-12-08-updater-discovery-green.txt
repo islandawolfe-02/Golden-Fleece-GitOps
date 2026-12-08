@@ -1,0 +1,32 @@
+executed on Mac (2026-12-08)
+base commit: 74fc806e8dc857c604e367b1cb49723008d27976
+working tree: modified
+command: python3 -m unittest tests.test_promotion tests.test_image_updater
+exit: 0
+--- output ---
+..................................
+----------------------------------------------------------------------
+Ran 34 tests in 2.360s
+
+OK
+
+Live diagnosis: all six managed Applications have empty status.summary objects; Image Updater reports six images skipped and zero managed.
+Pinned upstream GetImagesFromApplication includes explicitly configured images when forceUpdate is true.
+Release v1.0.0 and the moving release tag both point to sha256:c41eaa6492cc4124fa3c015932ae802c8134b9860820b0c1fb166d3b459ecab9.
+No live configuration was changed for this verification. Git write-back and deployment remain pending.
+
+command: bash scripts/run-tests.sh checks
+exit: 0
+All repository check suites passed.
+
+Rendered overlay: 15 resources, all valid; workload policy found zero violations.
+
+command: bash scripts/run-tests.sh gates
+exit: 0
+PASS gate: bash scripts/check-no-placeholders.sh
+PASS gate: bash scripts/check-action-shas-real.sh
+PASS gate: bash scripts/check-digests.sh
+PASS gate: bash scripts/install-tools.sh
+PASS gate: bash scripts/build-all.sh
+PASS gate: bash scripts/check-image-updater.sh
+ALL GATES PASS

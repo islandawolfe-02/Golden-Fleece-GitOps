@@ -1,0 +1,56 @@
+executed on Mac (2026-12-08)
+base commit: 74fc806e8dc857c604e367b1cb49723008d27976
+working tree: modified
+command: python3 -m unittest tests.test_promotion.TestPromotionConfig
+exit: 1
+--- output ---
+..........F.FFFF...
+======================================================================
+FAIL: test_configured_images_are_considered_when_argo_reports_no_image_summary (tests.test_promotion.TestPromotionConfig.test_configured_images_are_considered_when_argo_reports_no_image_summary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_promotion.py", line 76, in test_configured_images_are_considered_when_argo_reports_no_image_summary
+    self.assertIs(True, document["spec"]["commonUpdateSettings"].get("forceUpdate"))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not None
+
+======================================================================
+FAIL: test_missing_disabled_or_non_boolean_image_discovery_is_rejected (tests.test_promotion.TestPromotionConfig.test_missing_disabled_or_non_boolean_image_discovery_is_rejected) (value=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_promotion.py", line 91, in test_missing_disabled_or_non_boolean_image_discovery_is_rejected
+    self.assertEqual(1, result.returncode)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_missing_disabled_or_non_boolean_image_discovery_is_rejected (tests.test_promotion.TestPromotionConfig.test_missing_disabled_or_non_boolean_image_discovery_is_rejected) (value=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_promotion.py", line 92, in test_missing_disabled_or_non_boolean_image_discovery_is_rejected
+    self.assertIn("rule=updater-image-discovery", result.stdout)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'rule=updater-image-discovery' not found in 'FAIL rule=updater-config unexpected or missing configuration fields\nFAIL check_promotion: 1 problem(s)\n'
+
+======================================================================
+FAIL: test_missing_disabled_or_non_boolean_image_discovery_is_rejected (tests.test_promotion.TestPromotionConfig.test_missing_disabled_or_non_boolean_image_discovery_is_rejected) (value='true')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_promotion.py", line 92, in test_missing_disabled_or_non_boolean_image_discovery_is_rejected
+    self.assertIn("rule=updater-image-discovery", result.stdout)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'rule=updater-image-discovery' not found in 'FAIL rule=updater-config unexpected or missing configuration fields\nFAIL check_promotion: 1 problem(s)\n'
+
+======================================================================
+FAIL: test_missing_disabled_or_non_boolean_image_discovery_is_rejected (tests.test_promotion.TestPromotionConfig.test_missing_disabled_or_non_boolean_image_discovery_is_rejected) (value=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_promotion.py", line 92, in test_missing_disabled_or_non_boolean_image_discovery_is_rejected
+    self.assertIn("rule=updater-image-discovery", result.stdout)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'rule=updater-image-discovery' not found in 'FAIL rule=updater-config unexpected or missing configuration fields\nFAIL check_promotion: 1 problem(s)\n'
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.966s
+
+FAILED (failures=5)

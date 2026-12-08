@@ -9,6 +9,8 @@ metadata:
 spec:
   commonUpdateSettings:
     updateStrategy: digest
+    # Argo may omit status.summary.images; consider only the six explicitly configured images below.
+    forceUpdate: true
     allowTags: "regexp:^release$"
     platforms: [linux/amd64, linux/arm64]
   writeBackConfig:

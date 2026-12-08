@@ -71,6 +71,35 @@ class TestPromotionConfig(unittest.TestCase):
         result = self.check()
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
+    def test_configured_images_are_considered_when_argo_reports_no_image_summary(self):
+        document = yaml.safe_load((ROOT / CONFIG).read_text())
+        self.assertIs(True, document["spec"]["commonUpdateSettings"].get("forceUpdate"))
+
+    def test_missing_disabled_or_non_boolean_image_discovery_is_rejected(self):
+        path = self.work / CONFIG
+        original = path.read_text()
+        for value in (None, False, "true", 1):
+            with self.subTest(value=value):
+                document = yaml.safe_load(original)
+                settings = document["spec"]["commonUpdateSettings"]
+                if value is None:
+                    settings.pop("forceUpdate", None)
+                else:
+                    settings["forceUpdate"] = value
+                path.write_text(yaml.safe_dump(document, sort_keys=False))
+                result = self.check()
+                self.assertEqual(1, result.returncode)
+                self.assertIn("rule=updater-image-discovery", result.stdout)
+
+    def test_an_image_cannot_disable_the_common_discovery_setting(self):
+        path = self.work / CONFIG
+        document = yaml.safe_load(path.read_text())
+        document["spec"]["applicationRefs"][0]["images"][0]["commonUpdateSettings"] = {"forceUpdate": False}
+        path.write_text(yaml.safe_dump(document, sort_keys=False))
+        result = self.check()
+        self.assertEqual(1, result.returncode)
+        self.assertIn("rule=updater-application", result.stdout)
+
     def test_an_overlay_image_outside_the_allow_list_is_rejected(self):
         overlay = self.work / "overlays/mac/hint/kustomization.yaml"
         edit(overlay, "images:\n", "images:\n  - name: ghcr.io/someone-else/evil\n    digest: %s\n" % REAL_DIGEST)
