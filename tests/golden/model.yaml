@@ -60,7 +60,7 @@ spec:
             configMapKeyRef:
               key: HINT_DEADLINE_MS
               name: model-config-d66hmtfgct
-        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/model@sha256:8b3eac75d96fee6e96b6c030b8d4eb0f69222d353f48edfcfb10b3b91112ff47
+        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/model:release@sha256:8b3eac75d96fee6e96b6c030b8d4eb0f69222d353f48edfcfb10b3b91112ff47
         livenessProbe:
           failureThreshold: 3
           httpGet:
