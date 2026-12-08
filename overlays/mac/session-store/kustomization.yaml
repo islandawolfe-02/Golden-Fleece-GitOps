@@ -1,13 +1,15 @@
 # Mac overlay for session-store (plan 1.1): only the namespace and the image digests change per installation.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: gf-backend  # the base sets none, so one base can serve more than one installation
+namespace: gf-backend # the base sets none, so one base can serve more than one installation
 resources:
   - ../../../base/session-store
 # Application v0.1.0 index verified for amd64 and arm64; Kustomize renders name@sha256.
 images:
   - name: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store
     digest: sha256:d739e467f223b3fc66e8cdc4208fd43976448212be267a8c15dd735c31b21eb5
+    newName: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store
+    newTag: release
 # GQ6 = A (owner, 2026-11-29): the training-failure switch is on for the whole project. It fires only when a request
 # carries the header X-Training-Failure, so it is inert for normal play (criterion 5 demo). It lives here, not in
 # base, so a second installation can leave it off.
