@@ -3,7 +3,8 @@
 
 Usage: netpol_probe_plan.py [flows.yaml]
 Prints tab-separated: probe-id, expect (allow or deny), source namespace, source labels (k=v,k=v), target host, port.
-Only TCP probes are made: DNS (F11, UDP and TCP 53) is exercised by every probe, because each one resolves a name.
+Only TCP application probes are made. Each hostname must resolve, but this does not separately verify both
+DNS transports in F11; those remain an additional live check.
 Reads only; touches no cluster.
 """
 import sys
