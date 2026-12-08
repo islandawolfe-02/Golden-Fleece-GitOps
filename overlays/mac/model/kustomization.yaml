@@ -1,10 +1,12 @@
 # Mac overlay for model (plan 1.1): only the namespace and the image digests change per installation.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: gf-external  # the base sets none, so one base can serve more than one installation
+namespace: gf-external # the base sets none, so one base can serve more than one installation
 resources:
   - ../../../base/model
 # Application v0.1.0 index verified for amd64 and arm64; Kustomize renders name@sha256.
 images:
   - name: ghcr.io/islandawolfe-02/golden-fleece-quest-services/model
     digest: sha256:8b3eac75d96fee6e96b6c030b8d4eb0f69222d353f48edfcfb10b3b91112ff47
+    newName: ghcr.io/islandawolfe-02/golden-fleece-quest-services/model
+    newTag: release
