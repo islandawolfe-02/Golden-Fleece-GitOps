@@ -6,4 +6,4 @@ resources:
   - ../../../base/image-updater
 images:
   - name: ghcr.io/islandawolfe-02/golden-fleece-gitops/image-updater
-    digest: sha256:0fc1b03503f34c284b3aada699820fa50c8c550b96d32a53e88f2ce7a1c4d9e0
+    digest: sha256:7419a1bfbd6b0db35f1fd5058a13ea46e88e947b0b04464f9dd4ec2c0838362e
