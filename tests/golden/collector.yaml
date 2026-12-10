@@ -49,7 +49,7 @@ spec:
         env:
         - name: LISTEN_HOST
           value: 0.0.0.0
-        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/collector:release@sha256:ef2d1cc46b5735188c2693cca384d7854c8236d9073e3dc22349e596f9c57ec0
+        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/collector:release@sha256:9c0a25977e7d9d3f83a232f6c6ba588f806114e807c2d23083f4b184b63b6f6b
         livenessProbe:
           failureThreshold: 3
           httpGet:
