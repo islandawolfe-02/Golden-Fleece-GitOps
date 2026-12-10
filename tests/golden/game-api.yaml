@@ -57,7 +57,7 @@ spec:
           value: "1"
         - name: DOTNET_GCHeapHardLimit
           value: "0x6000000"
-        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/game-api:release@sha256:aeb9a82091be0b4f1b44128635c1e1d641a320282c936e31081592ddd89e589e
+        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/game-api:release@sha256:fb0236656601ec9cb8e7b95899cc4cac4740e415c9692b9242edfab448d94a4e
         livenessProbe:
           failureThreshold: 3
           httpGet:

@@ -78,7 +78,7 @@ spec:
       - env:
         - name: GAME_API_URL
           value: http://game-api.gf-backend.svc.cluster.local:8080
-        image: ghcr.io/islandawolfe-02/golden-fleece-quest-web/harbour:release@sha256:c41eaa6492cc4124fa3c015932ae802c8134b9860820b0c1fb166d3b459ecab9
+        image: ghcr.io/islandawolfe-02/golden-fleece-quest-web/harbour:release@sha256:16d52b6beb0fb66500730c8c6d2126f00ca37071ae529bf98f8978e651c43824
         livenessProbe:
           failureThreshold: 3
           httpGet:

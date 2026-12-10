@@ -68,7 +68,7 @@ spec:
           value: "1"
         - name: DOTNET_GCHeapHardLimit
           value: "0x6000000"
-        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store:release@sha256:d739e467f223b3fc66e8cdc4208fd43976448212be267a8c15dd735c31b21eb5
+        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store:release@sha256:45c3c78720c3daf250f76029aa0085d687a886765818ef3a5779e527f3e8e676
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -115,7 +115,7 @@ spec:
           value: /data/game.db
         - name: DOTNET_PROCESSOR_COUNT
           value: "1"
-        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store:release@sha256:d739e467f223b3fc66e8cdc4208fd43976448212be267a8c15dd735c31b21eb5
+        image: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store:release@sha256:45c3c78720c3daf250f76029aa0085d687a886765818ef3a5779e527f3e8e676
         name: migrate
         resources:
           limits:
