@@ -7,7 +7,7 @@ resources:
 # Application v0.1.0 index verified for amd64 and arm64; Kustomize renders name@sha256.
 images:
   - name: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store
-    digest: sha256:d739e467f223b3fc66e8cdc4208fd43976448212be267a8c15dd735c31b21eb5
+    digest: sha256:45c3c78720c3daf250f76029aa0085d687a886765818ef3a5779e527f3e8e676
     newName: ghcr.io/islandawolfe-02/golden-fleece-quest-services/session-store
     newTag: release
 # GQ6 = A (owner, 2026-11-29): the training-failure switch is on for the whole project. It fires only when a request
