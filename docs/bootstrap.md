@@ -1,59 +1,66 @@
-# Bootstrap runbook (the owner runs this on the Mac)
+# Bootstrap runbook
 
-Nothing here runs from the work laptop and no agent runs it. **DESTRUCTIVE** steps are marked and are the owner's call.
-Record every output with `scripts/capture-evidence.sh` (it labels it `executed on Mac (date)`). Source: plan section 8.
+The owner runs cluster setup on the Mac. An existing installation normally needs [operations](operations.md), not a new bootstrap. Keep output labelled `executed on Mac` with `scripts/capture-evidence.sh` only after reviewing it for credentials and local paths.
 
-## Before the first push: fill in what the work laptop could not read
+## Existing profile
 
-These are `TBD (blocked: network)` in the repo. Do them on a branch on the Mac, before branch protection is switched on
-(the first pull request could not pass `validate` otherwise):
+Start Docker Desktop, then reuse the existing profile:
 
-| What | File | How |
+```bash
+minikube profile list
+minikube start -p minikube
+kubectl --context=minikube get nodes
+kubectl --context=minikube get pods -A
+```
+
+Do not repeat the fresh-install sequence to recover a stopped profile. **DESTRUCTIVE recreation is the owner's call**: deleting a profile or its storage can remove every workload and retained PVC. Preserve and verify a backup before any deliberate recreation. A Git checkout does not restore game data.
+
+## Pinned inputs and preflight
+
+The committed inputs are populated. Update them through reviewed branches when versions change; do not replace them with floating tags or reuse an earlier scan for a different build.
+
+| Input | Source of truth | Verification |
 |---|---|---|
-| kustomize and kubeconform checksums | `tools.lock` | download each archive, compare with the release page CHECKSUMS file, write the SHA-256 |
-| The Argo CD commit | `bootstrap/argocd/kustomization.yaml` | replace `?ref=TBD` with the full 40-character commit of the release you chose; render with `kustomize build bootstrap/argocd` and confirm the deleted Deployment names exist |
-| Action SHAs | `.github/workflows/*.yml` | replace each all-zero pin with the real commit SHA; `bash scripts/check-action-shas-real.sh` must exit 0 |
-| Image Updater pin and kinds | `base/image-updater`, `bootstrap/projects.yaml` | pin the upstream remote base by commit, list its kinds, fix the `p5-platform` whitelist, check the config keys (V8) |
-| The golden files | `tests/golden/<component>.yaml` | `bash scripts/install-tools.sh`, then `bash scripts/build-all.sh --bless` (renders every overlay and writes its golden file; only this flag writes them). Read `git diff tests/golden` line by line, then commit the goldens on this branch. **Do this BEFORE branch protection is switched on and the first pull request is opened**: until the goldens exist, `build-all.sh` fails (it never compares against nothing), so the first PR could not pass `validate` |
-| The Image Updater controller | `base/image-updater` | write the controller Deployment, or list the upstream manifests as a remote base pinned to a 40-character commit; until then `bash scripts/check-image-updater.sh` prints NOT READY (an Application that deploys only a ConfigMap would look Healthy with nothing installed) |
-| The probe image | `promotion/probe-image.txt` | the verified multi-platform Alpine 3.25.0 pin with nc; also included in the CI image scan list |
+| Kustomize 5.8.3 / kubeconform 0.8.0 | `tools.lock` | `bash scripts/install-tools.sh` checks archive SHA-256 before extraction. |
+| Argo CD 3.6.3 | `bootstrap/argocd/kustomization.yaml` | The remote base uses a full 40-character commit; render and check the three intentionally removed controllers. |
+| GitHub Actions | `.github/workflows` | `bash scripts/check-action-shas-real.sh` and the pin/CI fixtures. |
+| Image Updater | `base/image-updater` and its overlay | Versioned remote manifests, controller presence, policy/schema checks and a reviewed runtime image digest. |
+| Installation images | `overlays/mac` and `promotion` | Approved digests, allow-lists, both platform indexes and current vulnerability scans. |
+| Golden renders | `tests/golden` | `bash scripts/build-all.sh`; use `build-all.sh --bless` only to review and commit intentional differences. |
+| Python YAML support | The selected interpreter and CI log | `python3 -c 'import yaml; print(yaml.__version__)'`; CI currently uses the runner-provided package rather than an exact repository package pin. |
 
-## Steps
+The render fixtures and controller checks are required even when an upstream commit exists. An Application that deploys only configuration is not proof that its controller runs.
 
-| # | Step | Command or action | Notes |
+## Fresh installation
+
+This table is for an intentionally new installation, not daily startup. Run from the GitOps repository after the application releases and public registry access are ready.
+
+| # | Step | Command or action | Verification |
 |---|---|---|---|
-| 0 | **Before anything** | `sysctl hw.memsize` (expect about 8 GB); copy out any evidence you need from the old cluster; confirm the three repos are pushed from the bundles and `release` has been published once from each app repo | |
-| 1 | **DESTRUCTIVE (owner's call): recreate the cluster.** Blast radius: every installation and all PVC data. Not reversible for PVC data. Rollback: rebuild from Git | set Docker Desktop memory to about 5 to 5.5 GB; `minikube delete`; `minikube start --driver=docker --memory=4608 --cpus=4 --cni=calico` | the decided sequence |
-| 2 | Check the basics | `kubectl get sc` (a default StorageClass must exist); `kubectl get pods -n kube-system` shows Calico; `minikube addons enable metrics-server` | V1 |
-| 3 | Install Argo CD, pinned and trimmed | `kubectl create namespace argocd`; `kubectl apply --server-side -n argocd -k bootstrap/argocd` | needs the commit pin above |
-| 4 | GitHub settings (in the browser) | protect `main` (require a PR and the `validate` check, no force-push, applies to admins); enable secret scanning and push protection; Actions default token read-only | Require the stable `validate` job, which checks every job including both-platform scans. Do not require image-specific matrix names: they change with digests. V6 tests the protection |
-| 5 | Namespaces and projects | `kubectl apply -f bootstrap/namespaces.yaml -f bootstrap/projects.yaml` | an admin step, not an app change |
-| 6 | Secrets, by hand | `harbour-tls` (`mkcert`, then `kubectl create secret tls`, then delete the loose files); the updater deploy key (`ssh-keygen -t ed25519`, public half added in GitHub with write access to this repo only) | never committed; see `docs/key-rotation-log.md` |
-| 7 | First digests | `scripts/pin-first-digests.sh`, open one PR, CI green, review comment, merge; pin the four third-party digests by hand | plan 3.5 |
-| 8 | Gate | `scripts/check-no-placeholders.sh` and `scripts/check-action-shas-real.sh` must both exit 0, and so must `scripts/check-image-updater.sh`; `bash scripts/run-tests.sh all` must end with `ALL GATES PASS` (exit 0; exit 3 means NOT DEPLOYABLE YET) | the root app must not be applied before this |
-| 9 | Start GitOps | `kubectl apply -f bootstrap/root-app.yaml`; watch `kubectl -n argocd get applications -w` | waves in plan 1.2 |
-| 10 | First checks | all pods Ready; `kubectl top pods -A` (fills plan section 6 with real numbers); port-forward harbour (README) and play East, East, South, South on `?boardId=reference` | V2 |
-| 11 | Prove the controls | `PROBE_IMAGE="$(cat promotion/probe-image.txt)" bash scripts/netpol-probe.sh` (V5); the deploy-key refusal on `main` (V6); shipper kill and Loki-down tests (V7) | keep failure output |
-| 12 | Rehearse | one release round trip, one rollback (`docs/rollback.md`), one key rotation, the private switch (`docs/private-switch.md`) | V8 to V10 |
+| 0 | Inventory and preserve data | Inspect `minikube profile list`, `sysctl hw.memsize`, current claims and backups. Confirm repository access and approved application images. | Reuse an existing profile unless a new installation is intentional. |
+| 1 | Provision the cluster | For a new profile: `minikube start -p minikube --driver=docker --memory=4608 --cpus=4 --cni=calico`. Docker Desktop needs enough memory for this profile. | **DESTRUCTIVE replacement is the owner's call**; deletion is not part of this command or the normal restart path. |
+| 2 | Check infrastructure | `kubectl --context=minikube get sc`; inspect Calico in `kube-system`; enable metrics-server if pod metrics are needed. | A default StorageClass and an enforcing CNI must be available. |
+| 3 | Install Argo CD | Create `argocd` if absent, then `kubectl --context=minikube apply --server-side -n argocd -k bootstrap/argocd`. | Confirm the pinned and trimmed installation becomes ready. |
+| 4 | Configure GitHub controls | Require reviewed PRs and stable status `validate` on main; retain no-force-push protection, read-only workflow defaults and the configured secret controls. | Matrix job names change with image digests; protect the stable aggregator. |
+| 5 | Create namespaces/projects | `kubectl --context=minikube apply -f bootstrap/namespaces.yaml -f bootstrap/projects.yaml`. | Review the namespace Pod Security labels and project scope. |
+| 6 | Supply credentials | The owner creates `harbour-tls` in `gf-frontend` and the repository-limited updater write credential in `argocd`. | Never commit or print private material. See the credential contract below. |
+| 7 | Review initial image pins | Use the first-pin helper only for a new installation; review its PR and separately assess maintained platform pins. | Digest/platform checks and image scans must pass; templates in `base` alone are not deployable installation output. |
+| 8 | Require readiness gates | `bash scripts/check-no-placeholders.sh`, `bash scripts/check-action-shas-real.sh`, `bash scripts/check-image-updater.sh`, then `bash scripts/run-tests.sh all`. | Expect `ALL GATES PASS`; incomplete or failing verification does not authorize applying the root. |
+| 9 | Start GitOps | `kubectl --context=minikube apply -f bootstrap/root-app.yaml`; watch Applications in `argocd`. | Root and children follow main; the controller proposes changes on another branch. |
+| 10 | Check the game | Inspect pods, rollout status, storage and Argo health; open the loopback game tunnel and play the reference board. | East, East, South, South wins with score 10. |
+| 11 | Verify controls | Run the NetworkPolicy probe with the pinned image, then the separately planned credential and logging failure drills. | Keep positive controls and refused-path output; a declared policy alone is not live enforcement proof. |
+| 12 | Rehearse recovery | Follow the release, rollback, retained-data and key-rotation procedures. Privacy changes are optional and separately reviewed. | Record the actual outcome and scope; do not infer an unrun drill passed. |
 
-Order matters at steps 6 to 9: `harbour` waits in `ContainerCreating` until the Secret `harbour-tls` exists, and no
-pod can sit in `ImagePullBackOff` because no Application is applied until the placeholders are gone.
+## Credential contract
 
-For Image Updater v1.5.1, the manual deploy-key credential in step 6 must be named
-image-updater-deploy-key in argocd, with the private-key field sshPrivateKey and
-insecure set to the string "false". The latter enables SSH host-key verification
-against Argo CD's known-hosts ConfigMap. The controller's committed ConfigMap
-sets the owner's Git identity and commit-message template.
+Image Updater's write credential is named `image-updater-deploy-key` in `argocd`. Its private-key field is `sshPrivateKey`; `insecure` is the string `false`, retaining SSH host-key verification against Argo CD's known-hosts configuration. Its public key has write access only to this GitOps repository. The committed controller ConfigMap supplies the owner's Git identity and message template.
 
-The six explicitly configured images use `forceUpdate: true` because Argo CD can leave `status.summary.images`
-empty even for a healthy Application. This enables image discovery; writes still go to `image-updates` for review.
+The [promotion resource](../base/image-updater/promotion-config.yaml) uses `forceUpdate` for six explicit images because Argo can omit `status.summary.images`. It still writes only the proposal branch. It does not add arbitrary images or remove the owner review.
 
-## Expected noise at first start
+Harbour waits for `harbour-tls`. Missing credentials, inaccessible images and storage failures can still cause `ContainerCreating` or `ImagePullBackOff` after static checks pass; inspect events and access rather than assuming readiness gates prove runtime availability.
 
-- The egress gateway (`gf-egress`) looks up `model.gf-external` once, when NGINX starts. If the model Service does not
-  exist yet, NGINX exits ("host not found") and the pod restarts (`CrashLoopBackOff`) until the model Service is there. It
-  heals itself once the `model` Application has synced; no action is needed and no resolver is configured on purpose.
-  Check with `kubectl -n gf-egress get pods -w`.
-- The harbour edge proxy (`gf-frontend`) resolves `game-api` once, when NGINX starts, and the egress gateway does the same for
-  `model`. Either pod may restart a few times until game-api and model are Ready; this also heals itself. Argo CD sync waves
-  order the Applications, so it settles once the upstream Services exist. The NGINX config is not changed on purpose.
+## Expected dependency startup
+
+NGINX resolves its configured upstream hostname at startup. The egress gateway can report `host not found` until the model Service exists; Harbour similarly depends on game-api DNS. A retry can recover once the Service is available. Inspect the actual dependency and events if restarts persist; an upstream application need not be healthy merely because a Service name resolves.
+
+Sync-wave annotations express intended Application order. They are not a substitute for checking child health, readiness probes and the dependency's endpoints. Use [operations](operations.md) for inspection and [rollback](rollback.md) for a reviewed recovery.

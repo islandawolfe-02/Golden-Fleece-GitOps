@@ -1,0 +1,24 @@
+Documentation refresh prepared on Mac (2026-12-10).
+Source base: 2899f03da93e5198b2b775b997e8e24c924d9577.
+Branch: docs/gitops-showcase, prepared working tree; runtime pins and manifests unchanged.
+
+Documentation checks:
+RED: the refreshed doc assertions failed against the old README and missing operations runbook (one failure and one missing-file error).
+GREEN: python3 -m unittest tests.test_docs passed all 13 tests.
+GREEN: python3 -m unittest tests.test_ci passed all 35 tests; unperformed assessments remain labelled pending scan.
+GREEN: bash scripts/run-tests.sh checks completed with exit 0 after the documentation updates.
+GREEN: no-secrets, attribution, local-path and LF guards passed with the three newly added files visible to tracked-file checks; git diff --check passed.
+GREEN: the public banner and six badges returned image responses; GitHub Markdown preview retained the centered header, tables and delivery diagram. This was structural preview validation, not a browser screenshot of the GitHub page.
+The existing doc assertions were updated to require the operations guide and CI deployment boundary instead of obsolete setup-host wording.
+Active/index/addendum review: 11 Markdown files, 17 Bash examples and 99 local links/anchors checked. Historical ADR planning sections retain their original context; the new decision index and ADR 0017 implementation addendum point to current settings.
+
+Existing execution evidence reviewed for current status:
+- Main validation run 48120895845 passed at 2899f03 on 2026-12-08.
+- Scheduled scan run 47764403914 passed at 11bdfd359bd2281f26683166ce76e3ba6ce523d2 on 2026-12-07. It assessed that source's selected images, not today's replacements.
+- PR 9 validation run 48178572974 failed image scans on 2026-12-08: SQLite HIGH findings in the retained Image Updater and Collector pins. The cache Action update did not fix those images.
+- The separately tested Image Updater replacement was published and verified on 2026-12-10 under index sha256:7419a1bfbd6b0db35f1fd5058a13ea46e88e947b0b04464f9dd4ec2c0838362e.
+- Its arm64 config is sha256:c36a04c57365045b5c573d6212b50b25233e4166f0636d69deeb584a9a8a2c7b; amd64 config is sha256:8e037de0fae890afbaca81e9fc4c95259f97daea479302f5e464d41ddfcb7834.
+- Both replacement configs passed previously retained full-inventory Trivy 0.77.0 vulnerability/secret reports, with zero HIGH/CRITICAL or detected secrets. Runtime controls were native arm64 and emulated amd64; application binary and runtime configuration were preserved. Registry children matched those exact configs. The replacement is not adopted by this docs branch.
+- Application repositories' current green publication sources were frontend 8d4a29b (run 48418687411) and backend 27de378 (run 48413849818). Planned v1.0.1/v0.1.1 version releases were not created during this documentation work.
+
+No cluster command, credential update, image build, new vulnerability scan, application release, image-pin change or deployment was performed for this documentation refresh. A local check-suite pass is separate from registry/render readiness, the hosted image-scan matrix and live acceptance.

@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-RUNBOOKS = ("bootstrap.md", "rollback.md", "private-switch.md", "key-rotation-log.md")
+RUNBOOKS = ("bootstrap.md", "operations.md", "rollback.md", "private-switch.md", "key-rotation-log.md")
 BOOTSTRAP_STEPS = 13  # steps 0 to 12 of plan section 8
 EXPECTED_ADRS = (
     "0001-deploy-route-pull-based-gitops.md", "0003-egress-gateway-for-hint-path.md", "0005-https-for-the-apis.md",
@@ -35,9 +35,10 @@ class TestReadme(unittest.TestCase):
     def test_no_wildcard_address_appears_in_the_readme(self):
         self.assertNotIn("0.0.0.0", self.text)
 
-    def test_the_readme_says_nothing_runs_from_the_work_laptop_and_names_the_test_command(self):
+    def test_the_readme_names_local_checks_the_owner_runbook_and_the_ci_boundary(self):
         self.assertIn("scripts/run-tests.sh all", self.text)
-        self.assertIn("never from the work laptop", self.text.lower())
+        self.assertIn("docs/operations.md", self.text)
+        self.assertIn("CI never deploys", self.text)
 
 
 class TestRunbooks(unittest.TestCase):
@@ -63,15 +64,15 @@ class TestRunbooks(unittest.TestCase):
         self.assertIn("check-no-placeholders.sh", row)
         self.assertIn("check-action-shas-real.sh", row)
 
-    def test_bootstrap_lists_what_must_be_filled_in_before_the_first_push(self):
+    def test_bootstrap_names_the_pinned_inputs_and_their_verification(self):
         text = text_of(DOCS / "bootstrap.md")
-        for word in ("tools.lock", "check-action-shas-real.sh", "bootstrap/argocd", "TBD"):
+        for word in ("tools.lock", "check-action-shas-real.sh", "bootstrap/argocd", "40-character"):
             with self.subTest(word=word):
                 self.assertIn(word, text)
 
-    def test_bootstrap_blesses_the_goldens_before_branch_protection_and_explains_the_egress_restart(self):
+    def test_bootstrap_requires_reviewed_goldens_and_explains_the_egress_restart(self):
         text = text_of(DOCS / "bootstrap.md")
-        for word in ("build-all.sh --bless", "BEFORE branch protection", "check-image-updater.sh", "ALL GATES PASS", "host not found"):
+        for word in ("build-all.sh --bless", "review", "check-image-updater.sh", "ALL GATES PASS", "host not found"):
             with self.subTest(word=word):
                 self.assertIn(word, text)
 
