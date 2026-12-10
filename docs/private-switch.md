@@ -1,27 +1,25 @@
-# Private switch runbook (the owner runs this on the Mac)
+# Optional repository-visibility runbook
 
-Every command here is for the owner to run on the Mac, never from the work laptop. Source: plan 14 GQ12 and
-the M8b private-repo rehearsal in the project ARCHITECTURE.md. **Making a repo private is the owner's call**:
-do it a week before the demo and rehearse a full sync afterwards. Blast radius: Argo cannot read this repo until the
-read Secret exists. Reversible: make the repo public again.
+The owner reviews any visibility change on the Mac. The current demo uses public repositories and public GHCR packages. Switching privacy is optional; it is not a release or demonstration prerequisite. Git repository visibility and package visibility are separate settings.
 
-## Decisions (recommended, awaiting the owner)
+## Plan access before changing visibility
 
-| Question | Recommendation |
+| Concern | Required decision and check |
 |---|---|
-| When | about a week before the demo, then rehearse |
-| Do the GHCR packages also go private | no, keep them public: there are then no pull Secrets to make or rotate (GHCR is a separate setting) |
-| Argo read credential | a separate read-only deploy key, not the updater's write key |
+| GitHub plan and protection features | Review the current private-repository Actions, environment-review and branch-protection capabilities before changing visibility. Keep the review gate effective. |
+| Argo read access | Supply a separate read-only repository credential matching the exact URL/transport used by the root and child Applications. They currently use HTTPS. |
+| Image Updater write access | Its repository-limited SSH write deploy key is independent of Argo's read credential. Retain verified known hosts. |
+| GHCR package visibility | Keeping packages public avoids changing workload pull credentials. Private packages require a reviewed registry-access design as well as visibility changes. |
 
-## Steps
+GitHub documents the public/private environment-review differences in [reviewing deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments). Review current account capabilities rather than assuming a visibility change preserves the same gate or cost profile.
 
-| # | Step | Notes |
-|---|---|---|
-| 1 | In GitHub, set the repo private | the Image Updater write key keeps working (it is a deploy key on this repo) |
-| 2 | Create a read-only deploy key for Argo; create the Secret in `argocd` with the label `argocd.argoproj.io/secret-type: repository` and the repo URL | by hand; the Secret is never committed; Argo finds it by URL |
-| 3 | Force a refresh of `p5-root` and confirm every Application is Synced | proves Argo can still read |
-| 4 | Only if the GHCR packages also turn private: an `imagePullSecret` per namespace plus the updater registry credential, and an `imagePullSecrets` entry by name in each Deployment, added by a reviewed pull request | not needed with the recommended answer |
-| 5 | Restart one pod and watch it pull | a deliberate check, not an assumption |
-| 6 | Rotate the updater deploy key once and log it in `docs/key-rotation-log.md` | practice for V10 |
+## Rehearsal sequence
 
-Keep all output with `scripts/capture-evidence.sh` (never capture a command that prints a Secret; the script refuses).
+1. Record current Argo health, desired revisions and running images. Prepare recovery access before changing a setting.
+2. The owner creates the read-only Argo credential by hand. A repository credential uses the label `argocd.argoproj.io/secret-type: repository` and must match the Applications' repository URL. Do not capture credential values.
+3. If choosing an SSH read deploy key, first plan matching root/child URL changes and their policy/test updates through a reviewed PR. Creating a credential for an SSH URL alone does not authenticate the existing HTTPS sources.
+4. Change visibility only after access is prepared and the owner accepts the account/protection implications. Refresh Argo and verify every Application can read the reviewed revision and become Synced/Healthy.
+5. If GHCR also becomes private, prepare the per-namespace `imagePullSecret`, updater registry credential and reviewed `imagePullSecrets` references. Test a fresh image pull through a controlled Git rollout; an already cached image does not prove registry access.
+6. Rehearse release write-back and rollback, then record any credential rotation in [the rotation log](key-rotation-log.md).
+
+If access fails, restore the previous visibility/access configuration and verify normal reconciliation. Current public settings and historical successful pulls do not establish this optional private-path rehearsal passed. Record only the access metadata and redacted outcomes with `scripts/capture-evidence.sh`; never record a command that prints credentials.

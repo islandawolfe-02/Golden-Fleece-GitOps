@@ -44,3 +44,13 @@ The owner approved local patched builds and scans before any publishing or deplo
 Both architectures passed the local controls recorded in `evidence/mac/2026-12-06-patched-platform-images.txt`. This records the local trials, not approval to publish or adopt replacement images. Maintaining and publishing derived images adds project ownership of their rebuilds and scans; those release steps and any deployment pin changes remain pending. The existing severity gate stays unchanged.
 
 The local trial also includes Fluent Bit 5.2.1 rebuilt from a pinned release commit on Alpine, with only the shipper features used here and patched shared crypto/compression libraries. Its source archive, build tools and runtime packages are pinned; a small CMake adaptation links Alpine's FTS library to ChunkIO. Both architectures passed scans and eight upstream/candidate runtime scenarios at the existing shipper resource limits (`evidence/mac/2026-12-06-minimal-fluent-bit.txt`). This extends the local trial record; publication, registry pin changes and cluster verification remain pending.
+
+## Implementation status (2026-12-10)
+
+The earlier sections retain the accepted design and dated trial state. Kustomize 5.8.3 and kubeconform 0.8.0 are now pinned with archive checksums in `tools.lock`. Argo CD and Image Updater remote sources use full commit references. Actual CI currently imports runner-provided PyYAML and prints its version; an exact repository PyYAML pin and a recorded package audit are not established by those steps.
+
+Trivy 0.77.0 validation and weekly/manual workflows scan the selected image indexes on amd64 and arm64 with vulnerability/secret scanners and the HIGH/CRITICAL gate. Tool-binary download verification is a separate integrity claim, not a CVE scan of the binaries.
+
+The December 6 local platform trials were followed by [publication and config-identity verification](../evidence/mac/2026-12-06-published-platform-images.txt) and hosted pin validation. The [scan ledger](../evidence/scan-results.md) records later advisories and the replacement indexes adopted by PR 10 at `8775bf1`, whose main validation passed on 2026-12-10; old failing pins retain their original outcomes. Native container/runtime checks and live Kubernetes acceptance remain separate scopes.
+
+Dependabot currently updates GitHub Actions only in this repository. Kubernetes image selections and maintained platform recipes use reviewed manual changes and the application Image Updater route described in [operations](../docs/operations.md). The [decision index](README.md) points to the current implementation for other historical planning details.
