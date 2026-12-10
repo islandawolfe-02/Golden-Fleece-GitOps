@@ -17,6 +17,7 @@ For normal shutdown, stop the foreground tunnels with Ctrl-C, then use `minikube
 Keep each tunnel in a separate terminal:
 
 ```bash
+kubectl config use-context minikube
 bash scripts/play.sh
 ```
 
@@ -39,6 +40,8 @@ kubectl --context=minikube -n gf-backend get deployment game-api session-store h
 kubectl --context=minikube -n gf-observability get deployment collector -o 'jsonpath={.spec.template.spec.containers[*].image}{"\n"}'
 kubectl --context=minikube -n gf-external get deployment model -o 'jsonpath={.spec.template.spec.containers[*].image}{"\n"}'
 ```
+
+A Healthy application can still be OutOfSync because an older generated ConfigMap remains when pruning is disabled. Inspect the application's resource diff and the active workload references before deciding whether any retained object is obsolete. The 2026-12-10 release already had this condition in Grafana before promotion; its active Deployment was healthy. Do not enable blanket pruning or delete claims to clear a status display.
 
 Argo's sync revision identifies the Git source, a Deployment's revision identifies a pod-template rollout, and a container image digest identifies registry content. Only workloads whose pod template changes need a new Deployment revision. A running pod's architecture-specific `imageID` may differ from the multi-platform index configured on the Deployment.
 

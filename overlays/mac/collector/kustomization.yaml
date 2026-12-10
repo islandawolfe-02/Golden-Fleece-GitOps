@@ -7,6 +7,6 @@ resources:
 # Application v0.1.0 index verified for amd64 and arm64; Kustomize renders name@sha256.
 images:
   - name: ghcr.io/islandawolfe-02/golden-fleece-quest-services/collector
-    digest: sha256:ef2d1cc46b5735188c2693cca384d7854c8236d9073e3dc22349e596f9c57ec0
+    digest: sha256:9c0a25977e7d9d3f83a232f6c6ba588f806114e807c2d23083f4b184b63b6f6b
     newName: ghcr.io/islandawolfe-02/golden-fleece-quest-services/collector
     newTag: release

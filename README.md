@@ -84,6 +84,7 @@ kubectl --context=minikube get pods -A
 Reach the game with the reconnecting loopback tunnel:
 
 ```bash
+kubectl config use-context minikube
 bash scripts/play.sh
 ```
 
@@ -130,14 +131,15 @@ Dependabot proposes weekly **GitHub Actions** updates. It does not maintain the 
 
 ## Verification and progress
 
-At source `2899f03`, [main validation run 48120895845](https://github.com/islandawolfe-02/Golden-Fleece-GitOps/actions/runs/48120895845) passed on 2026-12-08 after the Grafana chart merge. The earlier frontend v1.0.0 promotion and recorded rollout used Harbour index `c41eaa6492cc…`. These are dated results; a later vulnerability database can fail the same pinned image.
+On 2026-12-10, [GitOps PR 10](https://github.com/islandawolfe-02/Golden-Fleece-GitOps/pull/10) adopted **backend v0.1.1**, **frontend v1.0.1** and the patched Image Updater at main source `8775bf1`. [Post-merge validation 48487845406](https://github.com/islandawolfe-02/Golden-Fleece-GitOps/actions/runs/48487845406) passed all 24 image/platform scan jobs, the native AMD64 Grafana job and the required `validate` status. The [scan ledger](evidence/scan-results.md) preserves earlier findings and their assessed replacements. A later vulnerability database can still fail an unchanged image.
 
-On 2026-12-08, Dependabot PR scans found HIGH SQLite findings in the deployed Image Updater and Collector images. Image Updater replacements were subsequently built, checked on both architectures and published; their pin remains on the separate `fix/image-updater-os-security` branch. Backend OS fixes are merged and commit-tagged images published, while the planned backend v0.1.1/frontend v1.0.1 version releases and their GitOps adoption are separate steps. See the [scan ledger](evidence/scan-results.md); this documentation branch changes no pins.
+Read-only rollout checks verified all seven updated Deployments ready on the expected image identities. All 12 Argo Applications were Healthy at that source; 11 were Synced. Grafana retained a pre-existing OutOfSync dashboard ConfigMap with pruning disabled, while its active Deployment remained healthy. The session and Loki claims kept their UIDs, bound volumes and capacities. This establishes retained storage identity; it does not establish unchanged session contents. See the [release and rollout record](evidence/mac/2026-12-10-release-rollout-docs.txt).
 
 | What got in the way | What changed | Evidence |
 |---|---|---|
 | Unverified tool archives and remote bases prevented rendering | Archive checksums, action commits, Argo CD and Image Updater sources were pinned and rendered. | [Tool checks](evidence/mac/2026-12-01-pinned-tool-checks-20261201-204122.txt), [Argo render](evidence/mac/2026-12-01-argocd-render-20261201-205555.txt) |
 | Upstream images failed the security gate | Maintain assessed derived images, preserve the severity gate and bind publication to tested config identities. New advisories require another scan/fix cycle. | [Published platform images](evidence/mac/2026-12-06-published-platform-images.txt), [scan ledger](evidence/scan-results.md) |
+| Later SQLite/Python advisories failed previously green pins | Update assessed runtime packages, publish approved application releases and merge their exact indexes with the patched controller. | [Approved promotion](evidence/mac/2026-12-10-approved-release-promotion.txt), [main validation](https://github.com/islandawolfe-02/Golden-Fleece-GitOps/actions/runs/48487845406) |
 | Argo omitted an image summary for healthy applications | Bound `forceUpdate` to six explicitly configured release images; keep Git write-back on the reviewed proposal branch. | [Discovery regression](evidence/mac/2026-12-08-updater-discovery-green.txt) |
 | Request traces were difficult to compare visually | Add log-derived totals, traffic, latency and status charts while retaining request-id filtering and Viewer controls. | [Chart/runtime checks](evidence/mac/2026-12-08-grafana-request-charts.txt) |
 | Declared policies needed live evidence | Record all 110 TCP matrix checks with a reachable positive control under Calico. | [NetworkPolicy run](evidence/mac/2026-12-08-netpol-full-20261208-180329.txt) |

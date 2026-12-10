@@ -1,0 +1,30 @@
+Release and documentation follow-up (2026-12-10).
+Desired source: GitOps main 8775bf1da4c5415dbcf679cfac0062d289da55c6, merged PR 10.
+Documentation branch: docs/gitops-showcase, updated from that main source.
+
+Reviewed hosted execution:
+- Backend v0.1.1 source 27de3788c42e07a65395a83411e4d3c33b3fb32e; release run 48480603048 succeeded, including guarded release-tag promotion.
+- Frontend v1.0.1 source 8d4a29be4e86523425a7ee1ae2f291f7e1b64ec0; release run 48482406240 succeeded, including guarded release-tag promotion.
+- GitOps PR validation 48487429799 succeeded at 5a9d0bf20ee8301b596195add1c190afb7add9bc.
+- Post-merge main validation 48487845406 succeeded at 8775bf1: all 24 image/platform scan jobs, grafana-native, build, repo-guards, digests, commit-check, policy, images and validate succeeded. This is dated hosted execution, not a fresh scan performed for this documentation edit.
+
+Read-only live verification executed on Mac (2026-12-10):
+- Harbour, game-api, session-store, hint, model and collector were ready at Deployment revision 3; Image Updater was ready at revision 2.
+- All seven selected Deployment indexes matched the approved promotion. Running Pod image identities were checked against actual node-platform manifest/config identities. Session-store's migration init container completed successfully on the expected image.
+- All 12 Argo Applications were Healthy at 8775bf1; 11 were Synced. Grafana retained its pre-existing OutOfSync generated dashboard ConfigMap with pruning disabled. The active Grafana Deployment was synced and healthy; current Deployment/Pod volumes did not reference the older map. No pruning or deletion was performed.
+- Before snapshot: 2026-12-10T04:33:48Z through 04:33:49Z. After snapshot: 2026-12-10T06:40:40Z through 06:40:41Z.
+- Before/after session-data and loki-data claim UIDs, bound PV names and 1Gi capacities matched. Claim identity is not a database-content comparison. Existing-session gameplay comparison remains separately unverified in this record.
+- Private full-identity receipts and raw snapshots are retained locally. No Secrets or database contents were requested for these checks.
+
+Documentation scope:
+- README, operations, maintained-image guidance, ADR implementation addendum and scan ledger now distinguish completed release/adoption from remaining recovery and acceptance work.
+- The initial documentation receipt remains unchanged as a record of its earlier scope.
+- No additional runtime input, image recipe, workflow, credential, policy or storage change is introduced by the documentation diff against merged main.
+- No cluster command, image build, native Grafana rerun or fresh vulnerability scan is needed for this follow-up edit. Local documentation and guard checks are recorded below after execution.
+
+Local follow-up validation executed on Mac (2026-12-10):
+- PASS python3 -m unittest tests.test_docs tests.test_ci: 48 tests (13 documentation, 35 CI).
+- PASS bash scripts/run-tests.sh checks: complete local check suite, including repository guards and negative controls.
+- PASS 103 local links/anchors and syntax parsing of 17 Bash examples.
+- PASS git diff --check.
+- Verified the 14-file diff against merged main contains only documentation, evidence and tests/test_docs.py. Initial documentation changes and this release-status follow-up introduce no runtime-input differences from 8775bf1.
