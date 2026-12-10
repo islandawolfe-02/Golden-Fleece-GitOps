@@ -7,7 +7,7 @@ resources:
 # Application v0.1.0 and patched platform indexes verified for amd64 and arm64.
 images:
   - name: ghcr.io/islandawolfe-02/golden-fleece-quest-web/harbour
-    digest: sha256:c41eaa6492cc4124fa3c015932ae802c8134b9860820b0c1fb166d3b459ecab9
+    digest: sha256:16d52b6beb0fb66500730c8c6d2126f00ca37071ae529bf98f8978e651c43824
     newName: ghcr.io/islandawolfe-02/golden-fleece-quest-web/harbour
     newTag: release
   - name: ghcr.io/islandawolfe-02/golden-fleece-gitops/fluent-bit
